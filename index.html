@@ -1,0 +1,526 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>swipe2clean</title>
+<style>@font-face{font-family:Outfit;src:url(fonts/Outfit.ttf);font-weight:100 900}
+  :root{--bg:#171717;--panel:#1d1d1d;--line:#2c2c2c;--ink:#ededed;--muted:#a8a8a8;--faint:#737373;--del:#ff6b57;--keep:#43d9a3}
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%}
+  body{background:var(--bg);color:var(--ink);font-family:Outfit,system-ui,sans-serif;display:flex;overflow:hidden;animation:fade .25s ease}
+  @keyframes fade{from{opacity:0}}
+  button{font-family:inherit;cursor:pointer;background:none;border:0;color:inherit}
+  button:active{transform:translateY(1px)}
+  button:focus-visible,select:focus-visible{outline:1.5px dashed var(--muted);outline-offset:3px}
+  @media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
+
+  aside{width:208px;flex:none;border-right:1px solid var(--line);display:flex;flex-direction:column;padding:20px 18px;gap:2px}
+  .logo{font-size:19px;font-weight:700;letter-spacing:-.2px}
+  .tag{color:var(--faint);font-size:13px;padding:3px 0 22px}
+  .nav{display:flex;align-items:center;gap:10px;width:100%;text-align:left;color:var(--muted);font-size:14.5px;padding:10px 12px;border-radius:9px}
+  .nav:hover{background:#242424;color:var(--ink)}
+  .nav.on{background:#242424;color:var(--ink);font-weight:600}
+  .nav svg{width:17px;height:17px;flex:none}
+  .side-stats{margin-top:auto;border-top:1px dashed var(--line);padding-top:14px;display:flex;flex-direction:column;gap:7px}
+  .side-stats div{display:flex;justify-content:space-between;font-size:13.5px;color:var(--muted)}
+  .side-stats b{color:var(--ink);font-weight:600}
+  .side-stats .freed b{color:var(--keep)}
+
+  main{flex:1;display:flex;flex-direction:column;min-width:0}
+  header{display:flex;align-items:center;gap:18px;padding:16px 26px;border-bottom:1px solid var(--line)}
+  header .folder{flex:1;color:var(--muted);font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pick{font-size:14.5px;font-weight:600;text-decoration:underline;text-underline-offset:4px}
+  .pick:hover{color:var(--keep)}
+  select{background:var(--bg);color:var(--muted);border:0;font-size:14px;font-family:inherit;cursor:pointer}
+  .stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:24px;overflow:hidden}
+
+  .progress{width:520px;max-width:92%;display:flex;align-items:center;gap:14px;color:var(--muted);font-size:13px}
+  .bar{flex:1;height:2px;background:var(--line)}
+  .bar i{display:block;height:100%;width:0;background:var(--muted);transition:width .3s ease}
+
+  .filters{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}
+  .filter{color:var(--faint);font-size:14px;padding:2px 0}
+  .filter:hover{color:var(--ink)}
+  .filter.on{color:var(--ink);font-weight:600;text-decoration:underline;text-underline-offset:5px}
+
+  .stack{position:relative;width:520px;max-width:92%}
+  .ghost{display:none}
+  .card{position:relative;background:var(--panel);border:1.5px solid #3a3a3a;border-radius:6px;padding:24px;cursor:grab;user-select:none;touch-action:none;will-change:transform;transform:rotate(-.4deg)}
+  .card:active{cursor:grabbing}
+  .card.enter{animation:enter .25s ease}
+  @keyframes enter{from{transform:translateY(12px) rotate(.6deg);opacity:0}}
+  .preview{height:170px;border:1.5px dashed #3a3a3a;border-radius:4px;display:flex;align-items:center;justify-content:center;overflow:hidden;margin-bottom:20px}
+  .preview img{max-width:100%;max-height:100%;object-fit:contain}
+  .preview .kind{color:var(--faint);font-size:14px;display:flex;flex-direction:column;align-items:center;gap:8px}
+  .preview .kind svg{width:38px;height:38px;stroke:var(--faint)}
+  .preview pre{align-self:stretch;text-align:left;padding:16px 18px;font-size:12.5px;line-height:1.55;color:var(--muted);overflow:hidden;white-space:pre-wrap;word-break:break-word;font-family:inherit}
+  .fname{font-size:22px;font-weight:650;line-height:1.3;word-break:break-all}
+  .meta{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;color:var(--muted);font-size:14px}
+  .chip b{color:var(--ink);font-weight:650}
+  .path{color:var(--faint);font-size:12.5px;margin-top:12px;word-break:break-all;line-height:1.5}
+  .card-actions{display:flex;gap:18px;margin-top:16px;border-top:1px dashed var(--line);padding-top:14px}
+  .card-actions button{color:var(--muted);font-size:13.5px;text-decoration:underline;text-underline-offset:3px}
+  .card-actions button:hover{color:var(--ink)}
+  .stamp{position:absolute;top:20px;font-size:24px;font-weight:800;letter-spacing:2px;padding:1px 12px;border:3px solid;border-radius:4px;opacity:0;pointer-events:none;z-index:2;background:var(--panel)}
+  .stamp.del{left:20px;color:var(--del);border-color:var(--del);transform:rotate(-9deg)}
+  .stamp.keep{right:20px;color:var(--keep);border-color:var(--keep);transform:rotate(9deg)}
+
+  .btns{display:flex;gap:26px;align-items:flex-start}
+  .btn{text-align:center;color:var(--faint);font-size:12.5px}
+  .btn button{width:58px;height:58px;border-radius:50%;font-size:23px;display:flex;align-items:center;justify-content:center;margin:0 auto 7px;border:1.5px solid #3a3a3a;color:var(--muted);background:var(--panel);transition:transform .12s}
+  .btn button:hover{transform:translateY(-2px) rotate(-2deg)}
+  .btn.del button{background:var(--del);border-color:var(--del);color:#fff}
+  .btn.keep button{background:var(--keep);border-color:var(--keep);color:#0d2b20}
+  .btn.undo button{width:46px;height:46px;font-size:19px;margin-top:6px}
+  .next-up{color:var(--faint);font-size:12.5px;max-width:520px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hint{color:var(--faint);font-size:12.5px}
+  .hint kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;font-family:inherit;font-size:11.5px}
+
+  .empty{text-align:left;color:var(--muted);line-height:1.65;max-width:440px}
+  .empty h2{color:var(--ink);font-size:28px;margin-bottom:8px}
+  .empty .big{font-size:16px;color:var(--ink)}
+  .hidden{display:none !important}
+
+  .dupes{width:640px;max-width:94%}
+  .dupe-head{display:flex;align-items:baseline;gap:12px;margin-bottom:6px}
+  .dupe-head h2{font-size:24px;flex:1}
+  .scan{font-size:14.5px;font-weight:600;text-decoration:underline;text-underline-offset:4px}
+  .scan:hover{color:var(--keep)}
+  .group{border-top:1px solid var(--line);padding:16px 0;animation:enter .25s ease}
+  .group .ghead{display:flex;align-items:center;gap:12px;font-size:14.5px;margin-bottom:8px;flex-wrap:wrap}
+  .group .ghead .waste{color:var(--del);font-weight:600}
+  .group .ghead button{margin-left:auto;color:var(--muted);font-size:13px;text-decoration:underline;text-underline-offset:3px}
+  .group .ghead button:hover{color:var(--ink)}
+  .copy{display:flex;align-items:center;gap:10px;padding:6px 0;font-size:13px;color:var(--muted)}
+  .copy .p{flex:1;word-break:break-all;font-size:12.5px}
+  .copy .keep-tag{color:var(--keep);font-size:12px;font-weight:600;flex:none}
+  .copy button{color:var(--muted);font-size:12.5px;text-decoration:underline;text-underline-offset:3px;flex:none}
+  .copy button:hover{color:var(--del)}
+  .copy.gone{opacity:.38}
+  .copy.gone .p{text-decoration:line-through}
+
+  .toast{position:fixed;bottom:24px;left:50%;transform:translate(-50%,10px) rotate(-.5deg);background:#262626;border:1.5px solid #454545;color:var(--ink);border-radius:6px;padding:10px 16px;font-size:14px;opacity:0;pointer-events:none;transition:all .2s ease;z-index:10}
+  .toast.show{opacity:1;transform:translate(-50%,0) rotate(-.5deg)}
+</style>
+</head>
+<body>
+<aside>
+  <div style="display:flex;align-items:center;gap:11px;padding:0 8px 2px">
+    <svg width="34" height="34" viewBox="0 0 42 42" fill="none" style="flex:none"><rect x="6" y="10" width="20" height="24" rx="4" stroke="#6f6f6f" stroke-width="2.4" transform="rotate(-8 16 22)"/><rect x="15" y="8" width="20" height="24" rx="4" fill="#242424" stroke="#f0f0f0" stroke-width="2.4" transform="rotate(7 25 20)"/><path d="M21 20h9m0 0-3.5-3.5M30 20l-3.5 3.5" stroke="#43d9a3" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <p class="logo" style="padding:0">swipe2clean</p>
+  </div>
+  <p class="tag">one file at a time.</p>
+  <button class="nav on" data-view="clean">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M8 6V5a3 3 0 0 1 3-3h2a3 3 0 0 1 3 3v1"/></svg>
+    clean
+  </button>
+  <button class="nav" data-view="dupes">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M16 8V6a3 3 0 0 0-3-3H6a3 3 0 0 0-3 3v7a3 3 0 0 0 3 3h2"/></svg>
+    duplicates
+  </button>
+  <div class="side-stats">
+    <div><span>reviewed</span><b id="s-count">0 of 0</b></div>
+    <div class="freed"><span>freed</span><b id="s-freed">0 B</b></div>
+    <div><span>kept</span><b id="s-kept">0</b></div>
+    <div><span>deleted</span><b id="s-deleted">0</b></div>
+  </div>
+</aside>
+
+<main>
+  <header>
+    <span class="folder" id="folder">no folder picked yet</span>
+    <select id="sort" title="order">
+      <option value="size">biggest first</option>
+      <option value="old">oldest first</option>
+      <option value="new">newest first</option>
+      <option value="name">name a–z</option>
+    </select>
+    <button class="pick" id="pick">pick folder</button>
+  </header>
+
+  <section class="stage" id="view-clean">
+    <div class="progress" id="progress">
+      <span id="p-label">0 of 0</span>
+      <div class="bar"><i id="barfill"></i></div>
+      <span id="p-left"></span>
+    </div>
+
+    <div class="filters hidden" id="filters">
+      <button class="filter on" data-f="all">all</button>
+      <button class="filter" data-f="big">biggest</button>
+      <button class="filter" data-f="old">old</button>
+      <button class="filter" data-f="installer">installers</button>
+      <button class="filter" data-f="image">images</button>
+      <button class="filter" data-f="video">videos</button>
+      <button class="filter" data-f="archive">archives</button>
+    </div>
+    <div class="empty" id="empty">
+      <h2>pick a folder to start</h2>
+      <p>one file at a time. swipe left to delete, right to keep.<br>
+      deleted files go to the recycle bin, so nothing is gone for good.</p>
+    </div>
+
+    <div class="stack hidden" id="stack">
+      <div class="ghost g2"></div>
+      <div class="ghost"></div>
+      <div class="card" id="card">
+        <span class="stamp del" id="stamp-del">DELETE</span>
+        <span class="stamp keep" id="stamp-keep">KEEP</span>
+        <div class="preview" id="preview"></div>
+        <p class="fname" id="fname"></p>
+        <div class="meta" id="meta"></div>
+        <p class="path" id="path"></p>
+        <div class="card-actions">
+          <button id="act-open">open file</button>
+          <button id="act-reveal">show in explorer</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="btns hidden" id="btns">
+      <div class="btn del"><button id="btn-del" title="delete">✕</button>delete</div>
+      <div class="btn undo"><button id="btn-undo" title="undo">↩</button>undo</div>
+      <div class="btn undo"><button id="btn-skip" title="skip for now">↓</button>skip</div>
+      <div class="btn keep"><button id="btn-keep" title="keep">♥</button>keep</div>
+    </div>
+    <p class="next-up hidden" id="next-up"></p>
+    <p class="hint hidden" id="hint">drag the card, or <kbd>←</kbd> delete · <kbd>→</kbd> keep · <kbd>↓</kbd> skip · <kbd>z</kbd> undo</p>
+  </section>
+
+  <section class="stage hidden" id="view-dupes" style="justify-content:flex-start;padding-top:36px;overflow-y:auto">
+    <div class="dupes">
+      <div class="dupe-head">
+        <h2>duplicates</h2>
+        <button class="scan" id="scan-dupes">scan folder</button>
+      </div>
+      <div class="empty" id="dupes-empty" style="text-align:left">
+        <p>exact copies only, matched by file hash.<br>pick a folder up top, then scan.</p>
+      </div>
+      <div id="dupes-list"></div>
+    </div>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let allFiles = [], files = [], idx = 0, activeFilter = 'all', freed = 0, kept = 0, deleted = 0, history = [], folder = null, busy = false;
+
+const ICONS = {
+  image:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m5 17 4.5-4.5 3 3L16 12l3 3"/>',
+  video:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9.5 5 2.5-5 2.5z"/>',
+  audio:'<path d="M9 18V6l10-2v11"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="15" r="2.5"/>',
+  archive:'<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M12 4v5M10 12h4M10 16h4"/>',
+  installer:'<path d="M12 3v11m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>',
+  doc:'<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/>',
+  code:'<path d="m8 8-4 4 4 4M16 8l4 4-4 4"/>',
+  file:'<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/>'
+};
+function kindOf(ext){
+  const has = list => list.includes(ext);
+  if (has([".png",".jpg",".jpeg",".gif",".webp",".bmp",".svg"])) return ["image","image"];
+  if (has([".mp4",".mkv",".mov",".webm",".avi"])) return ["video","video"];
+  if (has([".mp3",".wav",".flac",".ogg",".m4a"])) return ["audio","audio"];
+  if (has([".zip",".rar",".7z",".tar",".gz"])) return ["archive","archive"];
+  if (has([".exe",".msi"])) return ["installer","installer"];
+  if (has([".pdf",".doc",".docx",".txt",".md",".xls",".xlsx",".ppt",".pptx"])) return ["doc", ext.slice(1)];
+  if (has([".py",".js",".ts",".html",".css",".json",".lua",".c",".cpp",".java"])) return ["code", ext.slice(1)];
+  return ["file", ext ? ext.slice(1) + " file" : "file"];
+}
+function fmtSize(n){
+  const u=["B","KB","MB","GB","TB"]; let i=0;
+  while(n>=1024 && i<u.length-1){ n/=1024; i++; }
+  return (i ? n.toFixed(n>=100?0:1) : n) + " " + u[i];
+}
+function fmtDate(t){
+  return new Date(t*1000).toLocaleDateString("en-AU",{day:"numeric",month:"short",year:"numeric"});
+}
+function ageOf(t){
+  const d = Math.floor((Date.now()/1000 - t)/86400);
+  if (d < 1) return "today";
+  if (d < 30) return d + (d===1?" day":" days") + " old";
+  if (d < 365) { const m=Math.floor(d/30); return m + (m===1?" month":" months") + " old"; }
+  const y = (d/365).toFixed(1).replace(/\.0$/,"");
+  return y + (y==="1"?" year":" years") + " old";
+}
+let toastTimer;
+function toast(msg){
+  const t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.remove("show"), 2400);
+}
+
+function sortFiles(){
+  const mode = $("sort").value;
+  const by = { size:(a,b)=>b.size-a.size, old:(a,b)=>a.mtime-b.mtime,
+               new:(a,b)=>b.mtime-a.mtime, name:(a,b)=>a.name.localeCompare(b.name) };
+  files.sort(by[mode]);
+}
+$("sort").onchange = () => { sortFiles(); idx = 0; history = []; render(); };
+
+function applyFilter(){
+  const now = Date.now()/1000;
+  const test = {
+    all: () => true,
+    big: f => f.size >= 50*1024*1024,
+    old: f => now - f.mtime > 180*86400,
+    installer: f => kindOf(f.ext)[0] === "installer",
+    image: f => kindOf(f.ext)[0] === "image",
+    video: f => kindOf(f.ext)[0] === "video",
+    archive: f => kindOf(f.ext)[0] === "archive",
+  }[activeFilter];
+  files = allFiles.filter(test);
+  sortFiles();
+  idx = 0; history = [];
+}
+document.querySelectorAll(".filter").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".filter").forEach(x => x.classList.toggle("on", x === b));
+  activeFilter = b.dataset.f;
+  applyFilter();
+  if (!files.length) $("empty").innerHTML = "<h2>nothing matches</h2><p>no files in that filter. try another one.</p>";
+  render(true);
+});
+
+function render(animate){
+  const done = idx >= files.length;
+  const showCard = files.length && !done;
+  $("stack").classList.toggle("hidden", !showCard);
+  $("btns").classList.toggle("hidden", !showCard);
+  $("hint").classList.toggle("hidden", !showCard);
+  $("filters").classList.toggle("hidden", !allFiles.length);
+  $("progress").classList.toggle("hidden", !allFiles.length);
+  $("next-up").classList.toggle("hidden", !showCard || idx+1 >= files.length);
+  if (showCard && idx+1 < files.length)
+    $("next-up").textContent = "next: " + files[idx+1].name + " · " + fmtSize(files[idx+1].size);
+  $("empty").classList.toggle("hidden", !!showCard);
+  if (done && files.length){
+    $("empty").innerHTML = "<h2>all decided</h2><p class='big'>" + fmtSize(freed) +
+      " freed, " + kept + " kept, " + deleted + " deleted.</p>" +
+      "<p>deleted files are in the recycle bin if you change your mind.</p>";
+  }
+  $("s-count").textContent = Math.min(idx,files.length) + " of " + files.length;
+  $("s-freed").textContent = fmtSize(freed);
+  $("s-kept").textContent = kept;
+  $("s-deleted").textContent = deleted;
+  $("p-label").textContent = Math.min(idx,files.length) + " of " + files.length;
+  $("p-left").textContent = files.length ? (files.length - idx) + " left" : "";
+  $("barfill").style.width = files.length ? (idx/files.length*100)+"%" : "0";
+  if (!showCard) return;
+
+  const f = files[idx];
+  const [icon, label] = kindOf(f.ext);
+  $("fname").textContent = f.name;
+  $("meta").innerHTML =
+    "<span class='chip'><b>" + fmtSize(f.size) + "</b></span>" +
+    "<span class='chip'>" + label + "</span>" +
+    "<span class='chip'>" + fmtDate(f.mtime) + "</span>" +
+    "<span class='chip'>" + ageOf(f.mtime) + "</span>";
+  $("path").textContent = f.path;
+  const pv = $("preview");
+  if (icon === "image"){
+    pv.innerHTML = "";
+    const img = document.createElement("img");
+    img.src = "file:///" + f.path.replace(/\\/g,"/");
+    img.onerror = () => pv.innerHTML = kindHtml(icon,label);
+    pv.appendChild(img);
+  } else if ([".txt",".md",".json",".py",".js",".ts",".html",".css",".lua",".csv",".log"].includes(f.ext) && f.size < 200000){
+    pv.innerHTML = kindHtml(icon,label);
+    window.pywebview.api.read_text(f.path).then(t => {
+      if (files[idx] === f && t) pv.innerHTML = "<pre></pre>", pv.firstChild.textContent = t;
+    }).catch(()=>{});
+  } else pv.innerHTML = kindHtml(icon,label);
+
+  const card = $("card");
+  card.style.transition = "none";
+  card.style.transform = "";
+  card.style.opacity = "1";
+  $("stamp-del").style.opacity = "0";
+  $("stamp-keep").style.opacity = "0";
+  if (animate){
+    card.classList.remove("enter"); void card.offsetWidth; card.classList.add("enter");
+  }
+}
+function kindHtml(icon,label){
+  return "<div class='kind'><svg viewBox='0 0 24 24' fill='none' stroke-width='1.6' " +
+    "stroke-linecap='round' stroke-linejoin='round'>" + ICONS[icon] + "</svg>" + label + "</div>";
+}
+
+async function decide(del){
+  if (busy || idx >= files.length) return;
+  busy = true;
+  const f = files[idx];
+  const card = $("card");
+  card.style.transition = "transform .3s cubic-bezier(.3,.7,.4,1), opacity .3s ease";
+  card.style.transform = "translateX(" + (del?-620:620) + "px) rotate(" + (del?-15:15) + "deg)";
+  card.style.opacity = "0";
+  if (del){
+    const ok = await window.pywebview.api.trash(f.path);
+    if (ok){ freed += f.size; deleted++; toast("deleted " + f.name + " · " + fmtSize(f.size) + " freed"); }
+    else toast("couldn't delete " + f.name);
+    history.push({f, del:true, ok});
+  } else {
+    kept++;
+    const remembered = JSON.parse(localStorage.getItem("s2c-kept") || "[]");
+    if (!remembered.includes(f.path)){ remembered.push(f.path); localStorage.setItem("s2c-kept", JSON.stringify(remembered)); }
+    history.push({f, del:false});
+  }
+  idx++;
+  setTimeout(()=>{ busy = false; render(true); }, 310);
+}
+function undo(){
+  const last = history.pop();
+  if (!last || idx === 0 || busy) return;
+  idx--;
+  if (last.del && last.ok){ freed -= last.f.size; deleted--; }
+  if (!last.del) kept--;
+  render(true);
+  if (last.del) toast("card back — the file is still in the recycle bin");
+}
+$("btn-del").onclick = () => decide(true);
+$("btn-keep").onclick = () => decide(false);
+$("btn-undo").onclick = undo;
+function skip(){
+  if (busy || idx >= files.length) return;
+  const f = files.splice(idx,1)[0];
+  files.push(f);
+  toast("skipped — it'll come back at the end");
+  render(true);
+}
+$("btn-skip").onclick = skip;
+$("act-open").onclick = () => window.pywebview.api.open_file(files[idx].path);
+$("act-reveal").onclick = () => window.pywebview.api.reveal(files[idx].path);
+document.addEventListener("keydown", e => {
+  if (!$("view-clean").classList.contains("hidden")){
+    if (e.key === "ArrowLeft") decide(true);
+    if (e.key === "ArrowRight") decide(false);
+    if (e.key === "ArrowDown"){ e.preventDefault(); skip(); }
+    if (e.key.toLowerCase() === "z") undo();
+  }
+});
+
+// drag
+let dragX = null;
+const card = $("card");
+card.addEventListener("pointerdown", e => {
+  if (e.target.closest("button")) return;
+  dragX = e.clientX; card.setPointerCapture(e.pointerId);
+});
+card.addEventListener("pointermove", e => {
+  if (dragX === null) return;
+  const dx = e.clientX - dragX;
+  card.style.transition = "none";
+  card.style.transform = "translateX(" + dx + "px) rotate(" + dx/16 + "deg)";
+  $("stamp-del").style.opacity = Math.min(1, Math.max(0, -dx/105));
+  $("stamp-keep").style.opacity = Math.min(1, Math.max(0, dx/105));
+});
+card.addEventListener("pointerup", e => {
+  if (dragX === null) return;
+  const dx = e.clientX - dragX; dragX = null;
+  if (dx < -105) decide(true);
+  else if (dx > 105) decide(false);
+  else { card.style.transition = "transform .25s cubic-bezier(.2,.9,.3,1.2)"; render(); }
+});
+
+$("pick").onclick = async () => {
+  const picked = await window.pywebview.api.pick_folder();
+  if (!picked) return;
+  folder = picked;
+  $("folder").textContent = folder;
+  $("empty").innerHTML = "<h2>scanning…</h2><p>listing every file in there.</p>";
+  allFiles = await window.pywebview.api.scan(folder);
+  const remembered = JSON.parse(localStorage.getItem("s2c-kept") || "[]");
+  const before = allFiles.length;
+  allFiles = allFiles.filter(f => !remembered.includes(f.path));
+  if (before - allFiles.length) toast((before - allFiles.length) + " files you kept last time, skipped");
+  activeFilter = "all";
+  document.querySelectorAll(".filter").forEach(x => x.classList.toggle("on", x.dataset.f === "all"));
+  applyFilter();
+  idx = 0; freed = 0; kept = 0; deleted = 0; history = [];
+  if (!allFiles.length) $("empty").innerHTML = "<h2>nothing in there</h2><p>that folder has no files.</p>";
+  else toast(allFiles.length + " files, " + fmtSize(allFiles.reduce((s,f)=>s+f.size,0)) + " total");
+  render(true);
+};
+
+document.querySelectorAll(".nav").forEach(t => t.onclick = () => {
+  document.querySelectorAll(".nav").forEach(x => x.classList.toggle("on", x === t));
+  $("view-clean").classList.toggle("hidden", t.dataset.view !== "clean");
+  $("view-dupes").classList.toggle("hidden", t.dataset.view !== "dupes");
+});
+
+let dupeGroups = [], dupeDeleted = new Set(), dupePoll = null;
+
+function renderDupes(running, done, total){
+  const wasted = dupeGroups.reduce((s,g)=>s + g[0].size*(g.length-1), 0);
+  if (running){
+    $("dupes-empty").innerHTML = "<p>scanning… hashed " + done + " of " + total +
+      " possible copies" + (dupeGroups.length
+        ? " · <b style='color:var(--del)'>" + fmtSize(wasted) + " wasted so far</b>" : "") + "</p>" +
+      "<div class='bar' style='margin-top:12px'><i style='width:" +
+      (total ? done/total*100 : 0) + "%'></i></div>";
+  } else if (!dupeGroups.length){
+    $("dupes-empty").innerHTML = "<p>no exact duplicates. every file in there is unique.</p>";
+  } else {
+    $("dupes-empty").innerHTML = "<p>" + dupeGroups.length + " duplicate " +
+      (dupeGroups.length===1?"set":"sets") + " · <b style='color:var(--del)'>" +
+      fmtSize(wasted) + " wasted</b></p>";
+  }
+  $("dupes-list").innerHTML = dupeGroups.map((g,gi) =>
+    "<div class='group'><div class='ghead'><b>" + g.length + " copies</b>" +
+    "<span style='color:var(--muted)'>" + fmtSize(g[0].size) + " each</span>" +
+    "<span class='waste'>" + fmtSize(g[0].size*(g.length-1)) + " wasted</span>" +
+    "<button data-clean='" + gi + "'>delete extras, keep first</button></div>" +
+    g.map((f,fi) => {
+      const gone = dupeDeleted.has(f.path);
+      return "<div class='copy" + (gone?" gone":"") + "'><span class='p'>" + esc(f.path) + "</span>" +
+        (fi===0 ? "<span class='keep-tag'>keeping</span>"
+                : gone ? "" : "<button data-del='" + gi + ":" + fi + "'>delete</button>") +
+        "</div>";
+    }).join("") + "</div>"
+  ).join("");
+  document.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => {
+    const [gi,fi] = b.dataset.del.split(":").map(Number);
+    const f = dupeGroups[gi][fi];
+    if (await window.pywebview.api.trash(f.path)){
+      dupeDeleted.add(f.path); freed += f.size; deleted++;
+      render(); renderDupes(false, 0, 0);
+      toast("deleted copy · " + fmtSize(f.size) + " freed");
+    } else toast("couldn't delete that copy");
+  });
+  document.querySelectorAll("[data-clean]").forEach(b => b.onclick = async () => {
+    const gi = Number(b.dataset.clean);
+    for (let fi = 1; fi < dupeGroups[gi].length; fi++){
+      const f = dupeGroups[gi][fi];
+      if (dupeDeleted.has(f.path)) continue;
+      if (await window.pywebview.api.trash(f.path)){
+        dupeDeleted.add(f.path); freed += f.size; deleted++;
+      }
+    }
+    render(); renderDupes(false, 0, 0);
+    toast("extras deleted, first copy kept");
+  });
+}
+
+$("scan-dupes").onclick = async () => {
+  if (!folder){ toast("pick a folder first"); return; }
+  dupeGroups = []; dupeDeleted = new Set();
+  $("scan-dupes").disabled = true;
+  $("scan-dupes").textContent = "scanning…";
+  await window.pywebview.api.duplicates(folder);
+  clearInterval(dupePoll);
+  dupePoll = setInterval(async () => {
+    const s = await window.pywebview.api.duplicates_status();
+    dupeGroups = s.groups;
+    renderDupes(s.running, s.done, s.total);
+    if (!s.running){
+      clearInterval(dupePoll);
+      $("scan-dupes").disabled = false;
+      $("scan-dupes").textContent = "scan folder";
+    }
+  }, 350);
+};
+
+render();
+</script>
+</body>
+</html>
