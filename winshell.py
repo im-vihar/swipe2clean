@@ -43,6 +43,25 @@ def bin_limit(drive):
         return None
 
 
+def special_folders():
+    # desktop, documents, appdata etc, plus the system ones. never deleted as a whole
+    found = [str(Path.home())]
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER,
+                            r"Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders") as k:
+            for i in range(winreg.QueryInfoKey(k)[1]):
+                found.append(os.path.expandvars(str(winreg.EnumValue(k, i)[1])))
+    except OSError:
+        pass
+    found += [os.environ.get("OneDrive", ""), str(Path.home() / "AppData")]
+    return {os.path.normcase(os.path.normpath(p)) for p in found if p}
+
+
+def system_folders():
+    names = ("SystemRoot", "ProgramFiles", "ProgramFiles(x86)", "ProgramData")
+    return {os.path.normcase(os.path.normpath(os.environ[n])) for n in names if os.environ.get(n)}
+
+
 def bin_index(drive, since=0):
     # original path -> ($I, $R). $I has the original path, $R is the actual file
     found = []

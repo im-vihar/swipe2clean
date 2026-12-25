@@ -2,16 +2,19 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import struct
 import subprocess
+import sys
 import threading
 import time
 import webbrowser
 from pathlib import Path
 
 import webview
+from webview.dom import DOMEventHandler
 
-from winshell import bin_index, bin_limit, exe_about, recycle, shell_image
+from winshell import bin_index, bin_limit, exe_about, recycle, shell_image, special_folders, system_folders
 
 HERE = Path(__file__).parent
 STATE = Path(os.environ.get("APPDATA", Path.home())) / "swipe2clean" / "state.json"
@@ -49,6 +52,64 @@ def walk(folder):
                    "cloud": bool(st.st_file_attributes & ATTR_CLOUD)}
 
 
+SYSTEM = system_folders()
+SPECIAL = special_folders() | SYSTEM | {os.path.normcase(os.path.dirname(os.path.abspath(sys.executable)))}
+NO_ENTRY = SYSTEM | {os.path.normcase(str(Path.home() / "AppData"))}
+
+
+def measure(path, found=None):
+    # [size, newest mtime, files] for a folder, counts hidden and skipped files too
+    # None = don't delete it whole (special folder in there, or something we can't read)
+    me = os.path.normcase(path)
+    if me in NO_ENTRY or os.path.basename(me) in ("$recycle.bin", "system volume information"):
+        return None
+    special = me in SPECIAL
+    size, newest, count, ok = 0, 0, 0, not special
+    try:
+        entries = list(os.scandir(path))
+    except OSError:
+        return None
+    for e in entries:
+        try:
+            if e.is_symlink() or e.is_junction():
+                continue
+            if e.is_dir():
+                if special and e.name.startswith("."):
+                    continue
+                inner = measure(e.path, found)
+                if inner is None:
+                    ok = False
+                    continue
+            else:
+                st = e.stat()
+                inner = [st.st_size, st.st_mtime, 1]
+        except OSError:
+            ok = False
+            continue
+        size, newest, count = size + inner[0], max(newest, inner[1]), count + inner[2]
+    if not ok:
+        return None
+    if found is not None:
+        found[path] = [size, newest, count]
+    return [size, newest, count]
+
+
+def signature(path):
+    # changes if the file or anything in the folder changes
+    if os.path.isdir(path):
+        return measure(path)
+    st = os.stat(path)
+    return [st.st_size, st.st_mtime]
+
+
+def parents(path, root):
+    # folders between path and root, closest first
+    path = os.path.dirname(path)
+    while len(path) > len(root.rstrip("\\")) and path != os.path.dirname(path):
+        yield path
+        path = os.path.dirname(path)
+
+
 def digest(path, limit=None):
     h = hashlib.sha256()
     with open(path, "rb") as fh:
@@ -58,6 +119,12 @@ def digest(path, limit=None):
             for chunk in iter(lambda: fh.read(1 << 20), b""):
                 h.update(chunk)
     return h.hexdigest()
+
+
+def force(func, path, _):
+    # rmtree fails on read-only files
+    os.chmod(path, 0o666)
+    func(path)
 
 
 class Api:
@@ -71,7 +138,7 @@ class Api:
         self._kept = set(self._state.get("kept", []))
         # files we deleted, path -> [size, time, $I file]
         self._binned = dict(self._state.get("binned", {}))
-        # delete list, path -> [copy to keep or None, size, mtime]
+        # delete list, path -> [copy to keep or None, size, mtime], folders have a file count too
         self._marked = dict(self._state.get("marked", {}))
 
     def _save(self):
@@ -103,14 +170,28 @@ class Api:
         self._dupes = {"running": False, "done": 0, "total": 0, "groups": []}
         self._state["folder"] = folder
         self._save()
-        files = list(walk(folder))
-        for f in files:
-            m = self._marked.get(f["path"])
-            if m and m[1:] != [f["size"], f["mtime"]]:
-                del self._marked[f["path"]]  # same name but a different file now
-        fresh = files if include_kept else [f for f in files if f["path"] not in self._kept or f["path"] in self._marked]
+        files, dirs = list(walk(folder)), {}
+        root = os.path.normcase(os.path.normpath(folder))
+        if not any((root + "\\").startswith(s + "\\") for s in SYSTEM):
+            measure(folder, dirs)
+        dirs.pop(folder, None)
+        now = {f["path"]: [f["size"], f["mtime"]] for f in files} | dirs
+        for path in now:
+            m = self._marked.get(path)
+            if m and m[1:] != now[path]:
+                del self._marked[path]  # same name but it changed
+        inside = os.path.join(folder, "")
+        for k in [k for k in self._kept if k.startswith(inside) and os.path.exists(k)]:
+            for p in parents(k, folder):  # something in there was kept, so no deleting it whole
+                dirs.pop(p, None)
+                self._marked.pop(p, None)
+        fresh = files if include_kept else [f for f in files if f["path"] in self._marked or not self._was_kept(f["path"], folder)]
         return {"files": fresh, "skipped": len(files) - len(fresh),
-                "marked": {f["path"]: self._marked[f["path"]][0] for f in fresh if f["path"] in self._marked}}
+                "dirs": dirs if include_kept else {p: d for p, d in dirs.items() if not self._was_kept(p, folder)},
+                "marked": {p: self._marked[p][0] for p in [f["path"] for f in fresh] + list(dirs) if p in self._marked}}
+
+    def _was_kept(self, path, folder):
+        return path in self._kept or any(p in self._kept for p in parents(path, folder))
 
     def keep(self, path):
         self._kept.add(path)
@@ -123,10 +204,11 @@ class Api:
     def mark(self, items):
         for path, keeper in items.items():
             try:
-                st = os.stat(path)
+                sig = signature(path)
             except OSError:
                 continue
-            self._marked[path] = [keeper, st.st_size, st.st_mtime]
+            if sig:
+                self._marked[path] = [keeper, *sig]
         self._save()
 
     def unmark(self, paths):
@@ -135,14 +217,21 @@ class Api:
         self._save()
 
     def _why_not(self, path, keeper):
+        is_dir = os.path.isdir(path)
         try:
-            st = os.stat(path)
+            sig = signature(path)
         except OSError:
             self._marked.pop(path, None)
             return "file not found"
-        size, m = st.st_size, self._marked.get(path)
-        if m and m[1:] != [size, st.st_mtime]:
-            return "the file changed since you added it"
+        if not sig:
+            return "windows needs that folder, or part of it can't be read"
+        size, m = sig[0], self._marked.get(path)
+        if is_dir and not m:
+            return "the folder isn't on the list"
+        if m and m[1:] != sig:
+            return "the " + ("folder" if is_dir else "file") + " changed since you added it"
+        if is_dir and any(k.startswith(path + "\\") and os.path.exists(k) for k in list(self._kept)):
+            return "there's a file you kept in that folder"
         if keeper:
             try:
                 if os.path.samefile(path, keeper) or os.path.getsize(keeper) != size:
@@ -161,7 +250,7 @@ class Api:
         # items: path -> copy to keep or None
         # result: path -> None if ok, else the error
         result = {p: self._why_not(p, k) for p, k in items.items()}
-        go = {p: os.path.getsize(p) for p, why in result.items() if not why}
+        go = {p: self._marked[p][1] if p in self._marked else os.path.getsize(p) for p, why in result.items() if not why}
         start, stopped = time.time(), bool(go) and recycle(list(go))
         left = [p for p in go if os.path.exists(p)]
         if left and not stopped:  # preview might still have it open, try again
@@ -188,13 +277,13 @@ class Api:
 
     def restore(self, paths):
         result, indexes = {}, {}
-        for path in paths:
+        for path in sorted(paths, key=len):  # folders before the files in them
             drive = os.path.splitdrive(path)[0]
             if drive not in indexes:
                 indexes[drive] = bin_index(drive)
             pair = indexes[drive].get(os.path.normcase(os.path.normpath(path)))
             if os.path.exists(path):
-                result[path] = "a file with that name already exists"
+                result[path] = "something with that name is already there"
                 continue
             if not pair:
                 result[path] = "not in the recycle bin"
@@ -211,8 +300,10 @@ class Api:
             except OSError:
                 pass
             result[path] = None
-            self._binned.pop(path, None)
-            self._state["freed"] = max(0, self._state.get("freed", 0) - os.path.getsize(path))
+            size = self._binned.pop(path, [None])[0]
+            if size is None:
+                size = (signature(path) or [0])[0]
+            self._state["freed"] = max(0, self._state.get("freed", 0) - size)
         self._save()
         return {"result": result, "total": self._state.get("freed", 0)}
 
@@ -226,7 +317,9 @@ class Api:
                 continue
             data = info.with_name("$R" + info.name[2:])
             try:
-                if data.exists():
+                if data.is_dir():
+                    shutil.rmtree(data, onexc=force)
+                elif data.exists():
                     os.chmod(data, 0o666)  # read-only files fail without this
                     data.unlink()
                 info.unlink(missing_ok=True)
@@ -243,8 +336,9 @@ class Api:
             if not os.path.exists(info):  # bin was emptied or file restored
                 del self._binned[path]
         self._save()
-        return [{"path": p, "name": os.path.basename(p), "size": size, "when": when}
-                for p, (size, when, _) in sorted(self._binned.items(), key=lambda x: -x[1][1])]
+        return [{"path": p, "name": os.path.basename(p), "size": size, "when": when,
+                 "dir": os.path.isdir(os.path.join(os.path.dirname(i), "$R" + os.path.basename(i)[2:]))}
+                for p, (size, when, i) in sorted(self._binned.items(), key=lambda x: -x[1][1])]
 
     def duplicates(self, folder):
         # frontend polls duplicates_status()
@@ -285,7 +379,7 @@ class Api:
             # put "file (1).zip" and "file - copy.zip" after the original
             for b in buckets.values():
                 if len(b) > 1:
-                    b.sort(key=lambda f: (f["path"] not in self._kept, bool(COPY_NAME.search(os.path.splitext(f["name"])[0])),
+                    b.sort(key=lambda f: (not self._was_kept(f["path"], folder), bool(COPY_NAME.search(os.path.splitext(f["name"])[0])),
                                           len(f["path"])))
                     s["groups"].append(b)
         s["done"] = s["total"]
@@ -322,9 +416,19 @@ class Api:
             return False
 
 
+def watch_drops(window):
+    def drop(e):
+        for f in e["dataTransfer"]["files"][:1]:
+            path = f.get("pywebviewFullPath")
+            if path:
+                window.evaluate_js(f"dropped({json.dumps(path)}, {json.dumps(os.path.isdir(path))})")
+    window.events.loaded += lambda: window.dom.document.on("drop", DOMEventHandler(drop, prevent_default=True))
+
+
 if __name__ == "__main__":
     # has to be a file:// url or local images don't load
-    webview.create_window("swipe2clean", (HERE / "index.html").as_uri(), js_api=Api(),
-                          width=1100, height=820, min_size=(860, 640),
-                          background_color="#171717")
+    win = webview.create_window("swipe2clean", (HERE / "index.html").as_uri(), js_api=Api(),
+                                width=1100, height=820, min_size=(860, 640),
+                                background_color="#171717")
+    watch_drops(win)
     webview.start()

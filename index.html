@@ -6,7 +6,7 @@
 <style>
   @font-face{font-family:Outfit;src:url(fonts/Outfit.ttf);font-weight:100 900}
   @property --p{syntax:"<number>";inherits:true;initial-value:0}
-  :root{--bg:#171717;--panel:#1f1f1f;--line:#303030;--edge:#444;--ink:#efefef;--muted:#b0b0b0;--faint:#929292;--del:#ff6b57;--keep:#43d9a3;
+  :root{--h:100vh;--bg:#171717;--panel:#1f1f1f;--line:#303030;--edge:#444;--ink:#efefef;--muted:#b0b0b0;--faint:#929292;--del:#ff6b57;--keep:#43d9a3;
     --spring:cubic-bezier(.3,1.5,.5,1);--out:cubic-bezier(.2,.8,.3,1)}
   *{margin:0;padding:0;box-sizing:border-box}
   html,body{height:100%}
@@ -42,8 +42,30 @@
   .nav svg{width:18px;height:18px;flex:none;transition:transform .25s var(--spring)}
   .nav:hover svg{transform:rotate(-8deg) scale(1.1)}
 
+  /* swiped files, newest at the bottom. only whole rows, so a short window shows fewer */
+  .history{flex:1;min-height:0;margin:20px -14px 18px 0;container-type:size}
+  #history{max-height:round(down,100cqh,46px);overflow:hidden scroll}
+  #history::-webkit-scrollbar{width:6px}
+  #history::-webkit-scrollbar-thumb{background:transparent;border-radius:3px}
+  .history:hover #history::-webkit-scrollbar-thumb{background:var(--edge)}
+  .past{position:relative;display:flex;align-items:center;gap:10px;width:176px;height:46px;text-align:left;overflow:hidden}
+  .past:focus-visible{outline-offset:-2px}
+  .pic{width:34px;height:34px;flex:none;display:flex;align-items:center;justify-content:center}
+  .pic canvas{width:34px;height:34px;border-radius:3px}
+  .pic svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  .past .t{flex:1;min-width:0;font-size:14px;line-height:1.3;transition:padding .16s var(--out)}
+  .past .t span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
+  .past .t b{font-weight:600;color:var(--keep)}
+  .past.del .t b{color:var(--del)}
+  .past .t span:first-child{color:var(--ink)}
+  .past>svg{position:absolute;right:2px;width:18px;height:18px;fill:none;stroke:var(--keep);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;opacity:0;transform:translateX(14px);transition:transform .25s var(--spring),opacity .15s}
+  .past:hover>svg,.past:focus-visible>svg{opacity:1;transform:none}
+  .past:hover .t,.past:focus-visible .t{padding-right:28px}
+  .past.out{pointer-events:none}
+  .fly{position:fixed;z-index:20;pointer-events:none}
+
   .side-stats{margin-top:auto;font-size:14px}
-  .tally{display:flex;flex-wrap:wrap;gap:6px 5px;min-height:14px;margin-bottom:16px}
+  .tally{display:flex;gap:5px;min-height:14px;margin-bottom:16px}
   .tally i{width:3px;height:14px;background:var(--keep);transform:rotate(14deg)}
   .tally i.del{background:var(--del);transform:rotate(-14deg)}
   .tally i.new{animation:draw .25s var(--out);transform-origin:50% 100%}
@@ -71,7 +93,7 @@
   .under-line{position:absolute;left:0;bottom:0;height:2px;width:1px;background:var(--ink);transform-origin:0 0;transition:transform .32s var(--spring)}
 
   /* card stack. --p is 0 to 1, how far the top card has been dragged */
-  .stack{position:relative;width:540px;height:min(440px,calc(100vh - 341px));margin:auto 0;--p:0;transition:--p .24s var(--out)}
+  .stack{position:relative;width:540px;height:min(440px,calc(var(--h) - 341px));margin:auto 0;--p:0;transition:--p .24s var(--out)}
   .card{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--panel);border:1.5px solid var(--edge);border-radius:7px;padding:22px 24px 0;user-select:none}
   #card{cursor:grab;touch-action:none;will-change:transform;transform:rotate(-.4deg)}
   #card:active{cursor:grabbing}
@@ -89,6 +111,26 @@
   .kind svg{width:92px;height:92px;stroke:currentColor}
   .kind img.app{width:auto;height:auto;max-width:min(128px,100%);max-height:128px;border-radius:0}
   .k-image{color:#e9a6d8}.k-video{color:#7db4ff}.k-audio{color:#ffc35c}.k-archive{color:#d3a97c}.k-installer{color:#ff9d7a}.k-doc{color:#e8e2d0}.k-code{color:#a5d873}
+  .k-folder{color:#ecd08a}
+  /* folder card: a few photos or the icon, then the biggest things in it */
+  .preview .inside{gap:30px}
+  .photos{position:relative;flex:none;width:168px;height:min(168px,100%);display:flex;align-items:center;justify-content:center}
+  .photos img{position:absolute;width:74%;height:74%;object-fit:cover;outline:1.5px solid var(--edge)}
+  .photos img:nth-child(1){transform:translate(-13%,-8%) rotate(-8deg)}
+  .photos img:nth-child(2){transform:translate(12%,-4%) rotate(6deg)}
+  .photos img:nth-child(3){transform:translate(0,9%) rotate(-2deg)}
+  .holds{flex:1;min-width:0;height:100%;display:flex;flex-flow:column wrap;overflow:hidden}
+  .holds p{flex:none;width:100%;height:36px;display:flex;align-items:center;gap:16px;border-bottom:1px solid var(--line);color:var(--muted)}
+  .holds span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .holds em{font-style:normal;color:var(--faint);font-variant-numeric:tabular-nums}
+  .preview>.vid{flex-direction:column;gap:10px}
+  .vid video{flex:1;min-height:0}
+  .scrub{flex:none;width:100%;height:22px;display:flex;align-items:center;gap:14px;color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums;cursor:pointer;touch-action:none}
+  .scrub .bar{position:relative;transition:height .15s var(--out)}
+  .scrub:hover .bar{height:5px}
+  .scrub .bar i{transition:none}
+  .scrub .bar b{position:absolute;top:50%;left:0;width:13px;height:13px;margin:-6.5px 0 0 -6.5px;border-radius:50%;background:var(--ink);transition:transform .2s var(--spring)}
+  .scrub:hover .bar b{transform:scale(1.25)}
   .playing .kind svg{animation:bop .5s ease-in-out infinite alternate}
   @keyframes bop{from{transform:rotate(-7deg)}to{transform:rotate(7deg) translateY(-5px)}}
   .preview pre{align-self:flex-start;width:100%;font:inherit;font-size:14px;line-height:1.55;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere}
@@ -174,6 +216,10 @@
   .item.back,.item.toss{pointer-events:none}
   .item.back{transform:translateX(120px);opacity:0;height:0}
   .item.toss{transform:translate(-160px,20px) rotate(-5deg);opacity:0;height:0}
+  #find{width:100%;height:42px;background:none;border:0;border-bottom:1.5px solid var(--edge);color:var(--ink);font:inherit;font-size:16px;outline:0;transition:border-color .15s}
+  #find::placeholder{color:var(--faint)}
+  #find:focus{border-color:var(--ink)}
+  #find:not(.hidden)+#bin-list .item:first-child{border-top-color:transparent}
   #old{padding:44px 0 24px;animation:fade .25s ease}
   .old-head{display:flex;align-items:baseline;gap:20px}
   .old-head h3{flex:1;font-size:21px;font-weight:650}
@@ -193,9 +239,9 @@
   .group{border-top:1px solid var(--line);padding:18px 0}
   .group.fresh{animation:fade .3s ease}
   .ghead{display:flex;align-items:center;gap:14px;margin-bottom:8px}
-  .ghead .pic{width:46px;height:46px;flex:none;display:flex;align-items:center;justify-content:center}
+  .ghead .pic{width:46px;height:46px}
   .ghead .pic img{width:46px;height:46px;object-fit:cover;border-radius:3px}
-  .ghead .pic svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  .ghead .pic svg{width:34px;height:34px}
   .ghead .t{flex:1;min-width:0}
   .ghead .t b{display:block;font-size:17px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .ghead .t span{color:var(--muted);font-size:14px}
@@ -209,22 +255,24 @@
   @keyframes strike{from{background-size:0 2px}}
   .copy .keep-tag{color:var(--keep);font-weight:600}
 
+  .drop{position:absolute;inset:14px;display:flex;align-items:center;justify-content:center;background:var(--bg);border:2px dashed var(--keep);border-radius:7px;font-size:32px;font-weight:700;pointer-events:none;z-index:9;animation:fade .15s ease}
+
   .toast{position:absolute;top:9px;left:16px;max-width:min(460px,calc(100% - 290px));height:44px;display:flex;gap:18px;align-items:center;transform:translateY(-60px) rotate(-2deg);background:var(--ink);color:#1a1a1a;font-weight:500;border-radius:6px;padding:0 16px;opacity:0;pointer-events:none;transition:transform .32s var(--spring),opacity .15s;z-index:10}
   .toast span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .toast button{font-weight:700;text-decoration:underline;text-underline-offset:3px}
   .toast.show{opacity:1;pointer-events:auto;transform:rotate(-.4deg)}
 
   @media (max-width:960px){.filter:not(.on) small{display:none}}
-  @media (max-height:740px){.btns{margin-bottom:22px}.stage{padding-top:16px}.filters{margin-top:10px}.stack{height:calc(100vh - 306px)}.kind svg{width:64px;height:64px}.brand.big{margin-bottom:26px}.card-actions{height:48px}}
+  @media (max-height:740px){.btns{margin-bottom:22px}.stage{padding-top:16px}.filters{margin-top:10px}.stack{height:calc(var(--h) - 306px)}.kind svg{width:64px;height:64px}.brand.big{margin-bottom:26px}.card-actions{height:48px}}
   @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none !important;transition:none !important}}
 </style>
 </head>
 <body>
 <aside>
-  <div class="brand">
+  <button class="brand" id="logo" title="start screen">
     <svg viewBox="3 6 36 31" fill="none"><rect class="b1" x="6" y="10" width="20" height="24" rx="4" stroke="#7a7a7a" stroke-width="2.4"/><rect class="b2" x="15" y="8" width="20" height="24" rx="4" fill="#242424" stroke="#f0f0f0" stroke-width="2.4"/><path d="M21 20h9m0 0-3.5-3.5M30 20l-3.5 3.5" stroke="#43d9a3" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
     swipe2clean
-  </div>
+  </button>
   <p class="tag">by <button class="link soft" id="site" title="vihar.cc">vihar modugula</button></p>
   <nav>
     <div class="pill" id="pill"></div>
@@ -242,6 +290,7 @@
       <b class="count" id="n-bin"></b>
     </button>
   </nav>
+  <div class="history"><div id="history"><div id="past"></div></div></div>
   <div class="side-stats">
     <div class="tally" id="tally"></div>
     <dl>
@@ -254,6 +303,7 @@
 
 <main>
   <header>
+    <button class="link soft hidden" id="back">← back</button>
     <span class="folder" id="folder">no folder picked yet</span>
     <button class="link soft hidden" id="rekeep"></button>
     <select id="sort" title="order">
@@ -265,7 +315,16 @@
     <button class="link" id="pick">pick folder</button>
   </header>
 
-  <section class="stage" id="view-clean">
+  <section class="stage" id="view-home">
+    <div class="empty" id="start">
+      <div class="brand big"><svg viewBox="3 6 36 31" fill="none"><rect class="b1" x="6" y="10" width="20" height="24" rx="4" stroke="#7a7a7a" stroke-width="2.4"/><rect class="b2" x="15" y="8" width="20" height="24" rx="4" fill="#242424" stroke="#f0f0f0" stroke-width="2.4"/><path d="M21 20h9m0 0-3.5-3.5M30 20l-3.5 3.5" stroke="#43d9a3" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>swipe2clean</div>
+      <h2>pick a folder to start</h2>
+      <p>left deletes, right keeps. files you delete go on a list first, so you can check it before anything is removed.</p>
+      <div class="rows" id="start-rows"></div>
+    </div>
+  </section>
+
+  <section class="stage hidden" id="view-clean">
     <div class="progress hidden" id="progress">
       <span id="p-label"></span>
       <div class="bar"><i id="barfill"></i></div>
@@ -282,12 +341,7 @@
       <i class="under-line" id="under-line"></i>
     </div>
 
-    <div class="empty" id="empty">
-      <div class="brand big"><svg viewBox="3 6 36 31" fill="none"><rect class="b1" x="6" y="10" width="20" height="24" rx="4" stroke="#7a7a7a" stroke-width="2.4"/><rect class="b2" x="15" y="8" width="20" height="24" rx="4" fill="#242424" stroke="#f0f0f0" stroke-width="2.4"/><path d="M21 20h9m0 0-3.5-3.5M30 20l-3.5 3.5" stroke="#43d9a3" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>swipe2clean</div>
-      <h2>pick a folder to start</h2>
-      <p>left deletes, right keeps. files you delete go on a list first, so you can check it before anything is removed.</p>
-      <div class="rows" id="start-rows"></div>
-    </div>
+    <div class="empty" id="empty"></div>
 
     <div class="stack hidden" id="stack">
       <div class="card" id="ghost"></div>
@@ -330,6 +384,7 @@
       <div class="dupe-head"><h2 id="bin-title">nothing to delete</h2></div>
       <p id="bin-info"></p>
       <div class="bar hidden" id="bin-bar"><i id="bin-fill"></i></div>
+      <input class="hidden" id="find" type="text" placeholder="search the list" aria-label="search the list" spellcheck="false">
       <div id="bin-list"></div>
       <div class="hidden" id="old">
         <div class="old-head"><h3>recently deleted</h3><button class="link soft" id="old-all">put all back</button></div>
@@ -343,6 +398,7 @@
       <button class="go" id="run-go"></button>
     </div>
   </section>
+  <div class="drop hidden" id="drop">drop a folder here</div>
   <div class="toast" id="toast"><span id="toast-msg"></span><button id="toast-undo">undo</button></div>
 </main>
 
@@ -355,9 +411,11 @@ const api = new Proxy({}, {get: (_, name) => (...a) => window.pywebview.api[name
 // queue = files left to go through, queue[0] is the card on screen
 // decided = paths kept or marked, marked = delete list, path -> {f, keeper}
 // gone = actually deleted
+// dirs = folders that can be deleted whole, opened = ones being gone through file by file
 let marked = new Map(), lastRun = [], purged = null, running = false, told = false;
 let allFiles = [], queue = [], matching = 0, activeFilter = 'all', folder = null, skippedKept = 0;
 let decided = new Set(), gone = new Set(), past = [];
+let dirs = new Map(), opened = new Set();
 let keptNow = new Set(), kept = 0, total = 0, busy = false;
 
 const ICONS = {
@@ -368,6 +426,7 @@ const ICONS = {
   installer:'<path d="M12 3v11m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>',
   doc:'<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/>',
   code:'<path d="m8 8-4 4 4 4M16 8l4 4-4 4"/>',
+  folder:'<path d="M3 7a2 2 0 0 1 2-2h4l2.5 2.5H19a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
   file:'<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/>'
 };
 function kindOf(ext){
@@ -403,6 +462,15 @@ function fileUrl(path){
   return "file:///" + drive + "/" + rest.map(encodeURIComponent).join("/");
 }
 const ARROW = "<svg viewBox='0 0 24 24'><path d='M4 12h16m0 0-6-6m6 6-6 6'/></svg>";
+// everything is sized for the default window, zoom in when there's more room
+let zoom = 1;
+function fit(){
+  zoom = Math.min(2.5, Math.max(1, Math.min(innerWidth/1084, innerHeight/781)));
+  document.documentElement.style.zoom = zoom;
+  document.documentElement.style.setProperty("--h", innerHeight/zoom + "px");
+}
+fit();
+window.addEventListener("resize", fit);
 // replay a css animation
 function replay(el, cls){ el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
 
@@ -428,10 +496,36 @@ const ORDER = {
   size:(a,b)=>b.size-a.size, old:(a,b)=>a.mtime-b.mtime,
   new:(a,b)=>b.mtime-a.mtime, name:(a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true})
 };
+// folders above a path, closest first
+function above(path){
+  const out = [], root = folder.replace(/\\$/, "").length;
+  for (let i = path.lastIndexOf("\\"); i > root; i = path.lastIndexOf("\\", i-1)) out.push(path.slice(0, i));
+  return out;
+}
+// in the set, or in a folder that is
+const covered = (set, path) => set.has(path) || dirs.size > 0 && set.size > 0 && above(path).some(p => set.has(p));
+const under = (f, path) => path.startsWith(f.path + "\\");
+const find = path => dirs.get(path) || allFiles.find(f => f.path === path);
+// top level files and folders. a folder splits up if it's opened or something in it was kept
+function cards(){
+  const split = new Set(opened), out = new Set(), known = new Map();
+  for (const p of keptNow) above(p).forEach(x => split.add(x));
+  for (const f of allFiles){
+    const dir = f.path.slice(0, -f.name.length-1);
+    if (!known.has(dir)) known.set(dir, above(f.path).reverse().map(p => dirs.get(p)).find(d => d && !split.has(d.path)));
+    const d = known.get(dir);
+    out.add(d && (!gone.has(f.path) || gone.has(d.path)) ? d : f);
+  }
+  return [...out];
+}
+// type filters go through single files, the rest use folder cards
+const pool = name => TESTS[name] ? cards() : allFiles;
+const undecided = f => !covered(decided, f.path) && !covered(gone, f.path);
 function rebuild(){
-  const all = allFiles.filter(f => matches(f));
+  const all = pool(activeFilter).filter(f => matches(f));
   matching = all.length;
-  queue = all.filter(f => !decided.has(f.path) && !gone.has(f.path)).sort(ORDER[$("sort").value]);
+  queue = all.filter(undecided).sort(ORDER[$("sort").value]);
+  countFilters();
 }
 // blur or the arrow keys keep changing the dropdown
 $("sort").onchange = () => { $("sort").blur(); if (busy) return; rebuild(); render(true); };
@@ -447,8 +541,9 @@ document.querySelectorAll(".filter").forEach(b => {
 });
 window.addEventListener("resize", renderFilters);
 function countFilters(){
+  const top = cards();
   document.querySelectorAll(".filter").forEach(b => {
-    const n = allFiles.filter(f => matches(f, b.dataset.f)).length;
+    const n = (TESTS[b.dataset.f] ? top : allFiles).filter(f => matches(f, b.dataset.f)).length;
     b.lastChild.textContent = n;
     b.classList.toggle("hidden", !n && b.dataset.f !== "all");
   });
@@ -479,8 +574,8 @@ function setCount(id, n){
 }
 let strokes = 0;
 function renderTally(){
-  const marks = past.filter(p => p.type !== "skip");
-  $("tally").innerHTML = marks.slice(-66).map((p,i,a) =>
+  const marks = past.filter(p => p.type === "keep" || p.type === "del");
+  $("tally").innerHTML = marks.slice(-22).map((p,i,a) =>
     "<i class='" + (p.type === "keep" ? "" : "del") + (i === a.length-1 && marks.length > strokes ? " new" : "") + "'></i>").join("");
   strokes = marks.length;
 }
@@ -491,14 +586,99 @@ function renderStats(){
   countTo("s-freed", markedSize());
   countTo("s-total", total);
   renderTally();
+  renderHistory();
 }
+
+// swiped files in the sidebar. each past entry holds on to its row, click it to take that one back
+function renderHistory(){
+  const list = $("past"), box = $("history");
+  const want = past.filter(p => p.type === "del" ? p.files.some(f => marked.has(f.path)) : p.type === "keep" && keptNow.has(p.files[0].path)).slice(-200);
+  let added = null;
+  for (const p of want){
+    if (!p.row){ p.row = pastRow(p); added = p; }
+    const f = p.files[0], [name, note] = p.row.querySelectorAll(".t span");
+    name.textContent = p.files.length > 1 ? p.files.length + " copies of " + f.name : f.name;
+    note.innerHTML = "<b>" + (p.type === "del" ? "delete" : "keep") + "</b> " + sizeOf(p.files);
+    p.row.title = "put back " + f.path;
+  }
+  const rows = want.map(p => p.row);
+  for (const el of [...list.children]) if (!rows.includes(el) && !el.classList.contains("out")){
+    el.classList.add("out");
+    el.animate([{}, {height:0, opacity:0, transform:"translateX(70px)"}], {duration:220, easing:"ease-in"}).onfinish = () => el.classList.contains("out") && el.remove();
+  }
+  let at = list.firstChild;
+  for (const row of rows){
+    while (at && at.classList.contains("out") && at !== row) at = at.nextSibling;
+    if (row === at) at = at.nextSibling; else list.insertBefore(row, at);
+    row.classList.remove("out");
+  }
+  if (!added) return;
+  list.getAnimations().forEach(a => a.finish());
+  const before = box.scrollTop;
+  box.scrollTop = box.scrollHeight;
+  if (!box.clientHeight || matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+  flyIn(added.row, added.files[0]);
+  list.animate([{transform:"translateY(" + (box.scrollTop - before) + "px)"}, {transform:"none"}], {duration:260, easing:"cubic-bezier(.2,.8,.3,1)"});
+}
+function pastRow(p){
+  const f = p.files[0], icon = f.dir ? "folder" : kindOf(f.ext)[0], row = document.createElement("button");
+  row.className = "past " + p.type;
+  row.innerHTML = "<div class='pic k-" + icon + "'><svg viewBox='0 0 24 24'>" + ICONS[icon] + "</svg></div><div class='t'><span></span><span></span></div>" +
+    "<svg viewBox='0 0 24 24'><path d='M9 14 4 9l5-5'/><path d='M4 9h10a6 6 0 0 1 0 12h-3'/></svg>";
+  thumb(f, row.firstChild);
+  return row;
+}
+// small copy of whatever the card was showing, so the full photo or video isn't kept open
+function paint(pic, m, whole){
+  const w = m.videoWidth || m.naturalWidth, h = m.videoHeight || m.naturalHeight;
+  if (!w || !h || m.readyState < 2) return false;
+  const c = document.createElement("canvas"), x = c.getContext("2d"), s = whole ? Math.min(96/w, 96/h) : Math.max(96/w, 96/h);
+  c.width = c.height = 96;
+  x.imageSmoothingQuality = "high";
+  x.drawImage(m, (96 - w*s)/2, (96 - h*s)/2, w*s, h*s);
+  pic.replaceChildren(c);
+  return true;
+}
+async function thumb(f, pic){
+  const box = previews.get(f.path), m = box && box.querySelector("img,video"), app = APPS.includes(f.ext);
+  if (m && paint(pic, m, app) || f.dir || f.cloud) return;
+  const r = await api.look(f.path, app).catch(() => null);
+  if (!r || !r.src) return;
+  const img = new Image();
+  img.src = r.src;
+  await img.decode().then(() => paint(pic, img, app)).catch(()=>{});
+}
+// the picture flies from the card to its row
+function flyIn(row, f){
+  const pic = row.firstChild, to = pic.getBoundingClientRect();
+  row.children[1].animate([{opacity:0, transform:"translateX(50px)"}, {opacity:1, transform:"none"}], {duration:260, delay:80, fill:"backwards", easing:"cubic-bezier(.2,.8,.3,1)"});
+  if (!busy || queue[0] !== f || $("view-clean").classList.contains("hidden")) return;
+  const from = $("preview").getBoundingClientRect(), fly = pic.cloneNode(true), c = pic.querySelector("canvas");
+  if (c) fly.querySelector("canvas").getContext("2d").drawImage(c, 0, 0);
+  fly.classList.add("fly");
+  fly.style.left = to.left/zoom + "px";
+  fly.style.top = to.top/zoom + "px";
+  document.body.append(fly);
+  const dx = (from.left + from.width/2 - to.left - to.width/2)/zoom, dy = (from.top + from.height/2 - to.top - to.height/2)/zoom;
+  pic.animate([{opacity:0}, {opacity:0}], 340);
+  fly.animate([{transform:"translate(" + dx + "px," + dy + "px) scale(3)", opacity:0}, {opacity:1, offset:.25}, {transform:"none", opacity:1}],
+    {duration:340, easing:"cubic-bezier(.4,.1,.3,1)"}).onfinish = () => fly.remove();
+}
+$("past").onclick = e => {
+  const row = e.target.closest(".past"), p = row && past.find(x => x.row === row);
+  if (!p || busy || running) return;
+  past = past.filter(x => x !== p);
+  takeBack(p);
+  const f = p.files[0];
+  if (!queue.length || queue[0].path !== f.path || $("view-clean").classList.contains("hidden")) toast("put " + f.name + " back");
+};
 
 function fillInfo(el, f){
   const where = f.path.slice(folder.length, -f.name.length).replace(/^\\|\\$/g, "");
   const set = (cls, text) => el.querySelector(cls).textContent = text;
   set(".fname", f.name);
   set(".size", fmtSize(f.size));
-  set(".meta", (f.about || kindOf(f.ext)[1]) + (where ? " in " + where : ""));
+  set(".meta", (f.dir ? "folder, " + plural(f.count) : f.about || kindOf(f.ext)[1]) + (where ? " in " + where : ""));
   set(".age", ageOf(f.mtime));
   el.querySelector(".fname").title = f.path;
   el.querySelector(".age").title = fmtDate(f.mtime);
@@ -535,11 +715,12 @@ function render(deal){
   wakePreview();
   stack.classList.remove("deal");
   if (deal){ $("ghost").classList.remove("in"); replay(stack, "deal"); } else replay($("ghost"), "in");
+  renderFilters();
 }
 
 function renderEmpty(){
   const e = $("empty");
-  const left = allFiles.filter(f => !decided.has(f.path)).length;
+  const left = cards().filter(undecided).length;
   const row = (go, text) => "<button class='row' data-go='" + go + "'><span>" + text + "</span>" + ARROW + "</button>";
   if (!allFiles.length)
     e.innerHTML = skippedKept ? "<h2>nothing new</h2><p>you already kept everything in this folder.</p>"
@@ -547,21 +728,22 @@ function renderEmpty(){
   else if (!matching)
     e.innerHTML = "<h2>no files</h2><p>nothing in this filter.</p>";
   else if (left)
-    e.innerHTML = "<h2>filter done</h2><p>" + left + " files left in the folder.</p>" +
+    e.innerHTML = "<h2>filter done</h2><p>" + left + " left in the folder.</p>" +
       "<div class='rows'>" + row("all", "show the rest") + "</div>";
   else {
-    const n = marked.size, files = n + (n === 1 ? " file" : " files");
+    const n = marked.size, files = amount([...marked.values()].map(x => x.f));
     e.innerHTML = (n ? "<p class='huge' id='huge'></p><h2>to delete</h2>" : "<h2>all done</h2>") +
       "<p>" + (n ? "these are still on your pc. check the list, then delete them." : "you kept everything.") + "</p>" +
       "<div class='rows'>" + (n ? row("review", "check the " + files) : "") + row("pick", "pick another folder") + "</div>";
     if (n){ shown.huge = 0; countTo("huge", markedSize()); }
   }
 }
-$("empty").onclick = e => {
+$("empty").onclick = $("start").onclick = e => {
   const b = e.target.closest("[data-go]"), go = b && b.dataset.go;
   if (go === "all"){ setFilter("all"); render(true); }
   if (go === "review") show("bin");
   if (go === "pick") pick();
+  if (go === "back") show("clean");
   if (go === "folder") load(b.dataset.path);
 };
 
@@ -575,6 +757,7 @@ function previewOf(f){
   if (previews.has(f.path)) return previews.get(f.path);
   const box = document.createElement("div");
   previews.set(f.path, box);
+  if (f.dir){ fillFolder(f, box); return box; }
   const [icon, label] = kindOf(f.ext);
   const fallback = () => { box.innerHTML = kindHtml(icon, label); look(f, box); };
   if (f.cloud){ box.innerHTML = kindHtml(icon, label + ", online only"); return box; }
@@ -588,9 +771,10 @@ function previewOf(f){
   } else if (icon === "video"){
     const v = document.createElement("video");
     v.muted = v.loop = true;
-    v.onerror = fallback;
+    v.onerror = () => { box.classList.remove("vid"); fallback(); };
     v.src = fileUrl(f.path);
-    box.append(v);
+    box.className = "vid";
+    box.append(v, scrubber(v));
   } else {
     fallback();
     if (icon === "audio"){
@@ -606,6 +790,65 @@ function previewOf(f){
     }
   }
   return box;
+}
+function fillFolder(f, box){
+  const inside = allFiles.filter(x => under(f, x.path) && !covered(gone, x.path)), sizes = new Map();
+  for (const x of inside){
+    const name = x.path.slice(f.path.length+1).split("\\")[0];
+    sizes.set(name, (sizes.get(name) || 0) + x.size);
+  }
+  const top = [...sizes].sort((a,b) => b[1]-a[1]).slice(0, 6);
+  const pics = inside.filter(x => kindOf(x.ext)[0] === "image" && !x.cloud && x.size < 8*1024*1024).slice(0, 3);
+  box.className = "inside";
+  box.innerHTML = "<div class='photos'>" + (pics.length ? "" : kindHtml("folder", "")) + "</div><div class='holds' style='max-height:" + top.length*36 + "px'>" +
+    top.map(([name, size]) => "<p><span>" + esc(name) + "</span><em>" + fmtSize(size) + "</em></p>").join("") + "</div>";
+  for (const x of pics){
+    const img = new Image();
+    img.draggable = false;
+    img.onload = () => img.animate([{opacity:0},{opacity:1}], 150);
+    img.onerror = () => img.remove();
+    img.src = fileUrl(x.path);
+    box.firstChild.append(img);
+  }
+}
+const clock = s => Math.floor(s/60) + ":" + String(Math.floor(s%60)).padStart(2, "0");
+function scrubber(v){
+  const el = document.createElement("div");
+  el.className = "scrub";
+  el.innerHTML = "<div class='bar'><i></i><b></b></div><span></span>";
+  const [bar, time] = el.children, [fill, knob] = bar.children;
+  let to = null, wasPlaying = false;
+  const draw = () => {
+    if (!isFinite(v.duration)) return;
+    const at = to ?? v.currentTime;
+    fill.style.width = knob.style.left = at/v.duration*100 + "%";
+    time.textContent = clock(at) + " / " + clock(v.duration);
+  };
+  // seeking is slow on big videos, so only jump when the last one finished
+  const seek = () => { if (to !== null && !v.seeking) v.currentTime = to; };
+  const move = e => {
+    const r = bar.getBoundingClientRect();
+    if (!isFinite(v.duration) || !r.width) return;
+    to = Math.min(.999, Math.max(0, (e.clientX - r.left)/r.width))*v.duration;
+    draw(); seek();
+  };
+  const tick = () => { if (!v.isConnected) return; draw(); if (!v.paused) requestAnimationFrame(tick); };
+  v.onplay = tick;
+  v.onloadedmetadata = draw;
+  v.onseeked = () => { if (to !== null && Math.abs(v.currentTime - to) > .05) seek(); else draw(); };
+  el.onpointerdown = e => {
+    if (e.button) return;
+    el.setPointerCapture(e.pointerId);
+    wasPlaying = !v.paused; v.pause();
+    move(e);
+  };
+  el.onpointermove = e => { if (to !== null) move(e); };
+  el.onpointerup = el.onpointercancel = () => {
+    if (to === null) return;
+    v.currentTime = to; to = null;
+    if (wasPlaying) v.play().catch(()=>{});
+  };
+  return el;
 }
 // use the icon or thumbnail windows has, if there is one
 const APPS = [".exe",".msi",".msix",".lnk",".ico",".scr"];
@@ -639,8 +882,9 @@ function dropPreviews(keep){
 }
 function wakePreview(){
   const v = document.querySelector("#preview video");
-  if (v) v.play().catch(()=>{});
+  if (v && !$("view-clean").classList.contains("hidden")) v.play().catch(()=>{});
   const a = document.querySelector("#preview audio");
+  $("act-open").textContent = queue[0].dir ? "↑ go file by file" : "open file";
   $("act-play").classList.toggle("hidden", !a);
   $("act-play").textContent = "play";
 }
@@ -651,12 +895,15 @@ $("act-play").onclick = () => {
 
 // one past entry per call, so "delete extras" undoes in one go
 function mark(items){
-  const send = {};
+  const send = {}, had = [];
   for (const [f, keeper] of items){
+    // files in there that were already on the list go with the folder
+    if (f.dir) for (const x of [...marked.values()]) if (under(f, x.f.path)){ had.push(x); marked.delete(x.f.path); decided.delete(x.f.path); }
     marked.set(f.path, {f, keeper}); decided.add(f.path);
     send[f.path] = keeper ? keeper.path : null;
   }
-  past.push({type:"del", files:items.map(([f]) => f)});
+  past.push({type:"del", files:items.map(([f]) => f), had});
+  if (had.length) api.unmark(had.map(x => x.f.path));
   api.mark(send);
 }
 function unmark(files){
@@ -724,14 +971,24 @@ async function decide(del){
 function undo(){
   if (busy || running) return;
   const last = past.pop();
+  if (last) takeBack(last); else toast("nothing to undo");
+}
+function takeBack(last){
   drag = null;
-  if (!last){ toast("nothing to undo"); return; }
   hit("btn-undo");
   const f = last.files[0];
-  if (last.type === "del") unmark(last.files);
+  if (last.type === "del"){
+    unmark(last.files);
+    if (last.had.length){ mark(last.had.map(x => [x.f, x.keeper])); past.pop(); }
+  }
+  if (last.type === "open"){
+    opened.delete(f.path);
+    rebuildAround(f); render(true);
+    return;
+  }
   if (last.type === "keep"){ api.unkeep(f.path); kept--; keptNow.delete(f.path); if (!marked.has(f.path)) decided.delete(f.path); }
   // duplicates has its own file objects so compare paths
-  const file = allFiles.find(x => x.path === f.path);
+  const file = find(f.path);
   rebuildAround(file);
   renderDupes(); renderBin(); render();
   if (file && queue[0] === file) comeBack(last.type === "skip" ? "translateY(90px) rotate(3deg)" : offscreen(last.type === "del" ? -1 : 1));
@@ -745,7 +1002,7 @@ function rebuildAround(file){
 }
 async function skip(){
   if (busy || !queue.length) return;
-  if (queue.length === 1){ toast("last file, can't skip"); return; }
+  if (queue.length === 1){ toast("last one, can't skip"); return; }
   busy = true;
   drag = null;
   hit("btn-skip");
@@ -769,16 +1026,25 @@ $("btn-del").onclick = () => decide(true);
 $("btn-keep").onclick = () => decide(false);
 $("btn-undo").onclick = undo;
 $("btn-skip").onclick = skip;
-$("act-open").onclick = async () => { if (!await api.open_file(queue[0].path)) toast("no app to open this file"); };
+function openFolder(){
+  const f = queue[0];
+  if (busy || !f || !f.dir) return;
+  opened.add(f.path);
+  past.push({type:"open", files:[f]});
+  rebuildAround(); render(true);
+}
+$("act-open").onclick = async () => { if (queue[0].dir){ openFolder(); return; } if (!await api.open_file(queue[0].path)) toast("no app to open this file"); };
 $("act-reveal").onclick = () => api.reveal(queue[0].path);
 document.addEventListener("keydown", e => {
   // ignore held keys or it swipes through everything
-  if (e.repeat || e.ctrlKey && e.key !== "z" || e.altKey || e.metaKey || e.target.tagName === "SELECT") return;
+  if (e.repeat || e.ctrlKey && e.key !== "z" || e.altKey || e.metaKey || ["SELECT","INPUT"].includes(e.target.tagName)) return;
+  if (!$("view-home").classList.contains("hidden")) return;
   if (e.key.toLowerCase() === "z"){ undo(); return; }
   if (busy) return;
   if ($("view-clean").classList.contains("hidden")) return;
   if (e.key === "ArrowLeft") decide(true);
   if (e.key === "ArrowRight") decide(false);
+  if (e.key === "ArrowUp"){ e.preventDefault(); openFolder(); }
   if (e.key === "ArrowDown"){ e.preventDefault(); skip(); }
 });
 
@@ -786,7 +1052,7 @@ document.addEventListener("keydown", e => {
 let drag = null;
 const card = $("card");
 card.addEventListener("pointerdown", e => {
-  if (busy || e.button || e.target.closest("button")) return;
+  if (busy || e.button || e.target.closest("button,.scrub")) return;
   const box = card.getBoundingClientRect();
   drag = {x:e.clientX, y:e.clientY, lastX:e.clientX, lastT:e.timeStamp, v:0, tilt:e.clientY > box.top + box.height*.6 ? -1 : 1};
   card.setPointerCapture(e.pointerId);
@@ -795,8 +1061,8 @@ card.addEventListener("pointerdown", e => {
 });
 card.addEventListener("pointermove", e => {
   if (!drag) return;
-  const dx = e.clientX - drag.x, dy = e.clientY - drag.y, dt = e.timeStamp - drag.lastT;
-  if (dt > 0){ drag.v = drag.v*.6 + (e.clientX - drag.lastX)/dt*.4; drag.lastX = e.clientX; drag.lastT = e.timeStamp; }
+  const dx = (e.clientX - drag.x)/zoom, dy = (e.clientY - drag.y)/zoom, dt = e.timeStamp - drag.lastT;
+  if (dt > 0){ drag.v = drag.v*.6 + (e.clientX - drag.lastX)/zoom/dt*.4; drag.lastX = e.clientX; drag.lastT = e.timeStamp; }
   card.style.transition = "none";
   card.style.transform = "translate(" + dx + "px," + dy*.35 + "px) rotate(" + (dx/18*drag.tilt - .4) + "deg)";
   $("stack").style.setProperty("--p", Math.min(1, Math.abs(dx)/220));
@@ -812,7 +1078,7 @@ function snapBack(){
 }
 card.addEventListener("pointerup", e => {
   if (!drag) return;
-  const dx = e.clientX - drag.x, v = e.timeStamp - drag.lastT < 80 ? drag.v : 0;
+  const dx = (e.clientX - drag.x)/zoom, v = e.timeStamp - drag.lastT < 80 ? drag.v : 0;
   // far enough or a fast flick. moving back cancels it
   const far = Math.abs(dx) > 105 && v*dx > -20, flick = Math.abs(dx) > 40 && Math.abs(v) > .7 && v*dx > 0;
   if (far || flick){ drag = null; decide(dx < 0); }
@@ -821,28 +1087,31 @@ card.addEventListener("pointerup", e => {
 card.addEventListener("pointercancel", () => { if (drag) snapBack(); });
 
 async function load(path, includeKept){
+  if (running) toast("still deleting, try again after");
   if (busy || running) return;
   busy = true;
   let bad = false;
   folder = path;
+  show("clean");
   $("folder").textContent = folder;
   allFiles = []; queue = []; matching = 0; skippedKept = 0;
-  decided = new Set(); gone = new Set(); past = []; marked = new Map(); lastRun = []; purged = null;
-  kept = 0; keptNow = new Set();
+  decided = new Set(); gone = new Set(); past = []; $("past").replaceChildren(); marked = new Map(); lastRun = []; purged = null;
+  kept = 0; keptNow = new Set(); dirs = new Map(); opened = new Set(); $("find").value = "";
   resetDupes();
   render();
   $("empty").innerHTML = "<h2>scanning...</h2>";
   try {
     const r = await api.scan(folder, !!includeKept);
     allFiles = r.files; skippedKept = r.skipped;
+    for (const [path, [size, mtime, count]] of Object.entries(r.dirs))
+      dirs.set(path, {path, name:path.split("\\").pop(), size, mtime, count, ext:"", dir:true});
     // restore the saved delete list
-    for (const f of allFiles) if (f.path in r.marked){
-      const k = r.marked[f.path];
+    for (const [path, k] of Object.entries(r.marked)){
+      const f = find(path);
       marked.set(f.path, {f, keeper: k ? {path:k} : null}); decided.add(f.path);
     }
   } catch { bad = true; }
   busy = false;
-  countFilters();
   render();
   setFilter("all");
   if (allFiles.length) toast(allFiles.length + " files, " + fmtSize(allFiles.reduce((s,f)=>s+f.size,0)) + " total" + (marked.size ? ", " + marked.size + " already on the list" : ""));
@@ -856,16 +1125,36 @@ async function pick(){
 }
 $("site").onclick = () => api.open_site();
 $("pick").onclick = pick;
+function dropped(path, isDir){
+  if (!isDir){ toast("that's a file, drop a folder"); return; }
+  if (busy || running) return;
+  load(path);
+}
+let dragTimer;
+document.addEventListener("dragover", e => {
+  e.preventDefault();
+  if (!e.dataTransfer.types.includes("Files")) return;
+  $("drop").classList.remove("hidden");
+  // dragleave fires on every child, so hide it when dragover stops
+  clearTimeout(dragTimer);
+  dragTimer = setTimeout(() => $("drop").classList.add("hidden"), 200);
+});
+document.addEventListener("drop", e => { e.preventDefault(); $("drop").classList.add("hidden"); });
 $("rekeep").onclick = () => load(folder, true);
 
 function show(view){
+  if (view === "clean" && !folder) view = "home";
   document.querySelectorAll(".nav").forEach(x => {
-    x.classList.toggle("on", x.dataset.view === view);
-    if (x.dataset.view === view) $("pill").style.transform = "translateY(" + x.offsetTop + "px)";
+    const on = x.dataset.view === (view === "home" ? "clean" : view);
+    x.classList.toggle("on", on);
+    if (on) $("pill").style.transform = "translateY(" + x.offsetTop + "px)";
   });
-  for (const v of ["clean","dupes","bin"]) $("view-" + v).classList.toggle("hidden", v !== view);
+  $("back").classList.toggle("hidden", view === "home");
+  $("sort").classList.toggle("hidden", view === "home");
+  for (const v of ["home","clean","dupes","bin"]) $("view-" + v).classList.toggle("hidden", v !== view);
   document.querySelectorAll("#preview video, #preview audio").forEach(m => m.pause());
   if (view === "clean" && folder && !busy){ rebuildAround(queue[0]); render(); renderFilters(); }
+  if (view === "home") renderStart();
   if (view === "dupes") renderDupes();
   if (view === "bin"){ renderBin(); loadOld(); }
 }
@@ -874,32 +1163,45 @@ document.querySelectorAll(".nav").forEach(t => t.onclick = () => show(t.dataset.
 // to delete tab
 let binLimit = 150;
 const plural = n => n + (n === 1 ? " file" : " files");
+const amount = list => list.some(f => f.dir) ? list.length + (list.length === 1 ? " item" : " items") : plural(list.length);
+// the deleted files count towards their folder's size
+function resize(f, sign){
+  for (const p of above(f.path)){
+    const d = dirs.get(p);
+    if (d){ d.size += sign*f.size; d.count += sign*(f.dir ? f.count : 1); }
+  }
+}
+$("find").oninput = () => { binLimit = 150; renderBin(); };
 function renderBin(){
   if (running) return;
   const list = [...marked.values()].sort((a,b) => b.f.size - a.f.size);
+  const search = list.length > 8 || $("find").value && list.length, want = search ? $("find").value.trim().toLowerCase() : "";
+  const has = f => f.path.slice(folder.length).toLowerCase().includes(want);
+  const hits = want ? list.filter(({f}) => has(f) || f.dir && allFiles.some(x => under(f, x.path) && has(x))) : list;
+  $("find").classList.toggle("hidden", !search);
   // duplicates where no copy would be left
   const lost = new Set((dupes ? dupes.groups : []).filter(g => !liveOf(g).length).flat().map(f => f.path));
-  const isLast = ({f, keeper}) => lost.has(f.path) || !!keeper && marked.has(keeper.path);
+  const isLast = ({f, keeper}) => lost.has(f.path) || f.dir && [...lost].some(p => under(f, p)) || !!keeper && covered(marked, keeper.path);
   const risky = list.filter(isLast).length;
   $("bin-bar").classList.add("hidden");
   $("run").classList.toggle("hidden", !list.length);
   $("bin-title").textContent = list.length ? "delete list" : lastRun.length ? "done" : purged ? "deleted" : "nothing to delete";
-  $("bin-info").textContent = list.length ? "not deleted yet. put back anything you want to keep."
-    : lastRun.length ? plural(lastRun.length) + " moved to the recycle bin. they still take up space until you delete them permanently."
-    : purged ? plural(purged.n) + " deleted, " + fmtSize(purged.size) + " freed."
+  $("bin-info").textContent = want ? (hits.length ? amount(hits.map(x => x.f)) + " found, " + sizeOf(hits.map(x => x.f)) : "nothing found") : list.length ? "not deleted yet. put back anything you want to keep."
+    : lastRun.length ? amount(lastRun) + " moved to the recycle bin. they still take up space until you delete them permanently."
+    : purged ? purged.what + " deleted, " + fmtSize(purged.size) + " freed."
     : "files you swipe left on show up here.";
   $("run-text").textContent = fmtSize(markedSize()) + (risky ? ", " + risky + " with no other copy" : ", moves to the recycle bin");
-  $("run-go").textContent = "delete " + plural(list.length);
-  $("bin-list").innerHTML = list.slice(0, binLimit).map(x => {
+  $("run-go").textContent = "delete " + (want ? "all " : "") + amount(list.map(x => x.f));
+  $("bin-list").innerHTML = hits.slice(0, binLimit).map(x => {
     const {f, keeper} = x;
     const where = f.path.slice(folder.length, -f.name.length).replace(/^\\|\\$/g, "");
-    const note = isLast(x) ? "<p class='warn'>no other copy will be left</p>" : keeper ? ("<p>duplicate of " + esc(keeper.path.slice(folder.length).replace(/^\\/, "")) + "</p>")
-      : "<p>" + esc(ageOf(f.mtime) + (where ? ", in " + where : "")) + "</p>";
+    const note = isLast(x) ? "<p class='warn'>" + (f.dir ? "folder, " + plural(f.count) + ", some have no other copy" : "no other copy will be left") + "</p>" : keeper ? ("<p>duplicate of " + esc(keeper.path.slice(folder.length).replace(/^\\/, "")) + "</p>")
+      : "<p>" + esc((f.dir ? "folder, " + plural(f.count) + ", " : "") + ageOf(f.mtime) + (where ? ", in " + where : "")) + "</p>";
     return "<div class='item' data-path=\"" + esc(f.path) + "\"><div class='t'><p title=\"" + esc(f.path) + "\">" + esc(f.name) + "</p>" + note + "</div>" +
       "<em>" + fmtSize(f.size) + "</em><div class='acts'>" +
       "<button data-act='open' title='open' aria-label='open'><svg viewBox='0 0 24 24'><path d='M9 5H5v14h14v-4M13 5h6v6M19 5l-9 9'/></svg></button>" +
       "<button data-act='back' title='put back' aria-label='put back'><svg viewBox='0 0 24 24'><path d='M9 14 4 9l5-5'/><path d='M4 9h10a6 6 0 0 1 0 12h-3'/></svg></button></div></div>";
-  }).join("") + (list.length > binLimit ? "<button class='link' data-act='more'>show more</button>" : "") +
+  }).join("") + (hits.length > binLimit ? "<button class='link' data-act='more'>show more</button>" : "") +
     (!list.length && lastRun.length ? "<div class='rows'><button class='row' data-act='bin'><span>open recycle bin</span>" + ARROW +
       "</button><button class='row' data-act='restore'><span>undo</span>" + ARROW +
       "</button><button class='row bad' data-act='purge'><span>delete permanently</span>" + ARROW + "</button></div>" : "");
@@ -912,7 +1214,7 @@ async function loadOld(){
 }
 function renderOld(){
   $("old").classList.toggle("hidden", !old.length || !!running);
-  $("old-info").textContent = plural(old.length) + ", " + sizeOf(old) + " in the recycle bin";
+  $("old-info").textContent = amount(old) + ", " + sizeOf(old) + " in the recycle bin";
   $("old-list").innerHTML = old.slice(0, oldLimit).map(f =>
     "<div class='item' data-path=\"" + esc(f.path) + "\"><div class='t'><p title=\"" + esc(f.path) + "\">" + esc(f.name) + "</p><p>" +
     esc("deleted " + fmtDate(f.when) + ", from " + f.path.slice(0, -f.name.length-1)) + "</p></div><em>" + fmtSize(f.size) + "</em>" +
@@ -935,11 +1237,11 @@ async function recover(files, item){
   if (!r){ toast("couldn't put them back, they're still in the recycle bin"); return; }
   total = r.total;
   const back = files.filter(f => !r.result[f.path]), lost = files.filter(f => r.result[f.path]);
-  for (const f of back){ gone.delete(f.path); if (!keptNow.has(f.path)) decided.delete(f.path); }
+  for (const f of back){ if (gone.has(f.path)) resize(f, 1); gone.delete(f.path); if (!keptNow.has(f.path)) decided.delete(f.path); }
   lastRun = lastRun.filter(f => gone.has(f.path));
   if (item && back.length){ item.classList.add("back"); await wait(300); }
-  toast(lost.length ? "couldn't put back " + plural(lost.length) + ", " + r.result[lost[0].path]
-    : back.length === 1 ? "put " + back[0].name + " back" : "put " + plural(back.length) + " back");
+  toast(lost.length ? "couldn't put back " + amount(lost) + ", " + r.result[lost[0].path]
+    : back.length === 1 ? "put " + back[0].name + " back" : "put " + amount(back) + " back");
   renderStats(); renderBin(); renderDupes(); loadOld();
 }
 const sizeOf = files => fmtSize(files.reduce((s,f) => s+f.size, 0));
@@ -949,7 +1251,7 @@ function askPurge(row){
   askedAt = performance.now();
   const ask = document.createElement("div");
   ask.className = "row ask";
-  ask.innerHTML = "<span>delete " + plural(lastRun.length) + " permanently? you can't undo this</span>" +
+  ask.innerHTML = "<span>delete " + amount(lastRun) + " permanently? you can't undo this</span>" +
     "<button class='link soft' data-act='purge-no'>cancel</button><button class='go' data-act='purge-yes'>delete " + sizeOf(lastRun) + "</button>";
   row.replaceWith(ask);
   ask.querySelector("button").focus({preventScroll:true});
@@ -962,10 +1264,10 @@ async function purgeRun(){
   busy = false;
   if (!r){ toast("something went wrong, try from the recycle bin"); return; }
   const did = lastRun.filter(f => !r.result[f.path]), left = lastRun.filter(f => r.result[f.path]);
-  purged = did.length ? {n:did.length, size:did.reduce((s,f) => s+f.size, 0)} : null;
+  purged = did.length ? {what:amount(did), size:did.reduce((s,f) => s+f.size, 0)} : null;
   lastRun = left;
   renderBin(); loadOld();
-  if (left.length) toast("couldn't delete " + plural(left.length) + ", " + r.result[left[0].path]);
+  if (left.length) toast("couldn't delete " + amount(left) + ", " + r.result[left[0].path]);
 }
 // remove from undo history
 function forget(paths){
@@ -1004,7 +1306,7 @@ $("run-go").onclick = async () => {
   if (running){ running = "stop"; return; }
   if (busy || !marked.size) return;
   running = true;
-  $("old").classList.add("hidden");
+  $("old").classList.add("hidden"); $("find").classList.add("hidden");
   dropPreviews([]);
   // duplicates first, trash() checks the original still exists
   const list = [...marked.values()].sort((a,b) => !!b.keeper - !!a.keeper || b.f.size - a.f.size);
@@ -1025,7 +1327,7 @@ $("run-go").onclick = async () => {
     for (const {f} of batch){
       if (r.result[f.path]){ failed.push(r.result[f.path]); continue; }
       if (r.forever.includes(f.path)) forever++; else did.push(f);
-      marked.delete(f.path); gone.add(f.path);
+      marked.delete(f.path); gone.add(f.path); resize(f, -1);
       const el = document.querySelector("#bin-list [data-path=\"" + CSS.escape(f.path) + "\"]");
       if (el) el.classList.add("toss");
     }
@@ -1035,6 +1337,7 @@ $("run-go").onclick = async () => {
     if (step === 1) await wait(60);
   }
   await wait(320);
+  $("find").value = "";
   if (did.length){ lastRun = did; purged = null; }
   forget(gone);
   running = false;
@@ -1063,8 +1366,8 @@ function resetDupes(){
     (folder ? "scan to check this folder." : "pick a folder first.") + "</p>";
 }
 // which copy to keep
-const liveOf = g => g.filter(f => !gone.has(f.path) && !marked.has(f.path));
-const keeperOf = g => { const live = liveOf(g); return live.find(f => chosen.has(f.path)) || live.find(f => keptNow.has(f.path)) || live[0]; };
+const liveOf = g => g.filter(f => !covered(gone, f.path) && !covered(marked, f.path));
+const keeperOf = g => { const live = liveOf(g); return live.find(f => chosen.has(f.path)) || live.find(f => covered(keptNow, f.path)) || live[0]; };
 function renderDupes(){
   if (!dupes) return;
   const {groups, running, done} = dupes;
@@ -1078,7 +1381,7 @@ function renderDupes(){
   $("dupes-bar").classList.toggle("hidden", !running);
   $("dupes-fill").style.width = dupes.total ? done/dupes.total*100 + "%" : "0";
   // skip if nothing changed, it flickers otherwise
-  const now = [groups.length, dupeLimit, gone.size, [...marked.keys()].join("|"), [...chosen].join("|")].join();
+  const now = [groups.length, dupeLimit, [...gone].join("|"), [...marked.keys()].join("|"), [...chosen].join("|")].join();
   if (now === drawn) return;
   drawn = now;
   $("dupes-list").innerHTML = groups.slice(0, dupeLimit).map((g,gi) => {
@@ -1091,11 +1394,11 @@ function renderDupes(){
       "<div class='t'><b>" + esc(g[0].name) + "</b><span>" + g.length + " copies, " + fmtSize(g[0].size) + " each</span></div>" +
       (live.length > 1 ? "<button class='link' data-clean='" + gi + "'>delete extras</button>" : "<span class='end'>done</span>") + "</div>" +
       g.map((f,fi) => {
-        const dead = gone.has(f.path) || marked.has(f.path), just = dead && !struck.has(f.path);
+        const dead = covered(gone, f.path) || covered(marked, f.path), just = dead && !struck.has(f.path);
         dead ? struck.add(f.path) : struck.delete(f.path);
         return "<div class='copy" + (dead?" gone":"") + (just?" just":"") + "'><p class='p' title=\"" + esc(f.path) + "\"><span>" +
           esc(f.path.slice(folder.length).replace(/^\\/, "")) + "</span></p>" +
-          (gone.has(f.path) ? "<span>deleted</span>" : dead ? "<button class='link soft' data-back='" + gi + ":" + fi + "'>put back</button>" : f === keeper ? "<span class='keep-tag'>keeping</span>"
+          (covered(gone, f.path) ? "<span>deleted</span>" : dead && !marked.has(f.path) ? "<span>folder is on the list</span>" : dead ? "<button class='link soft' data-back='" + gi + ":" + fi + "'>put back</button>" : f === keeper ? "<span class='keep-tag'>keeping</span>"
             : "<button class='link soft' data-choose='" + gi + ":" + fi + "'>keep this one</button>" +
               "<button class='link soft x' data-del='" + gi + ":" + fi + "'>delete</button>") + "</div>";
       }).join("") + "</div>";
@@ -1109,7 +1412,7 @@ $("dupes-list").onclick = async e => {
   const g = dupes.groups[gi], keeper = keeperOf(g);
   if (d.choose){ g.forEach(f => chosen.delete(f.path)); chosen.add(g[fi].path); renderDupes(); return; }
   if (d.back){ unmark([g[fi]]); forget(new Set([g[fi].path])); renderStats(); renderDupes(); return; }
-  const extras = d.del ? [g[fi]] : liveOf(g).filter(f => f !== keeper && !keptNow.has(f.path));
+  const extras = d.del ? [g[fi]] : liveOf(g).filter(f => f !== keeper && !covered(keptNow, f.path));
   if (!extras.length){ toast("you kept those, delete them one by one"); return; }
   mark(extras.map(f => [f, keeper]));
   renderStats(); renderDupes();
@@ -1138,15 +1441,21 @@ $("scan-dupes").onclick = async () => {
   }, 350);
 };
 
-window.addEventListener("pywebviewready", async () => {
+// start screen. going back to it doesn't lose anything, the folder stays open
+async function renderStart(){
   const s = await api.start_info();
   total = s.freed; renderStats();
-  if (folder) return;
-  const row = (path, text) => "<button class='row' data-go='" + (path ? "folder' data-path=\"" + esc(path) + "\"" : "pick'") + "><span>" + esc(text) + "</span>" + ARROW + "</button>";
+  const row = (go, text, note) => "<button class='row' " + go + "><span>" + esc(text) + "</span>" + (note ? "<em>" + note + "</em>" : "") + ARROW + "</button>";
+  const open = path => "data-go='folder' data-path=\"" + esc(path) + "\"";
+  const name = path => path === s.downloads ? "downloads" : path.split("\\").filter(Boolean).pop();
+  const last = folder || s.last;
   $("start-rows").innerHTML =
-    (s.last && s.last !== s.downloads ? row(s.last, "back to " + s.last.split("\\").filter(Boolean).pop()) : "") +
-    (s.downloads ? row(s.downloads, "downloads") : "") + row("", "pick a folder");
-});
+    (folder ? row("data-go='back'", "back to " + name(folder), (cards().filter(undecided).length || "none") + " left")
+      : last && last !== s.downloads ? row(open(last), "back to " + name(last)) : "") +
+    (s.downloads && folder !== s.downloads ? row(open(s.downloads), "downloads") : "") + row("data-go='pick'", "pick a folder");
+}
+$("logo").onclick = $("back").onclick = () => show("home");
+window.addEventListener("pywebviewready", renderStart);
 resetDupes();
 render();
 </script>
