@@ -3,209 +3,362 @@
 <head>
 <meta charset="utf-8">
 <title>swipe2clean</title>
-<style>@font-face{font-family:Outfit;src:url(fonts/Outfit.ttf);font-weight:100 900}
-  :root{--bg:#171717;--panel:#1d1d1d;--line:#2c2c2c;--ink:#ededed;--muted:#a8a8a8;--faint:#737373;--del:#ff6b57;--keep:#43d9a3}
+<style>
+  @font-face{font-family:Outfit;src:url(fonts/Outfit.ttf);font-weight:100 900}
+  @property --p{syntax:"<number>";inherits:true;initial-value:0}
+  :root{--bg:#171717;--panel:#1f1f1f;--line:#303030;--edge:#444;--ink:#efefef;--muted:#b0b0b0;--faint:#929292;--del:#ff6b57;--keep:#43d9a3;
+    --spring:cubic-bezier(.3,1.5,.5,1);--out:cubic-bezier(.2,.8,.3,1)}
   *{margin:0;padding:0;box-sizing:border-box}
   html,body{height:100%}
-  body{background:var(--bg);color:var(--ink);font-family:Outfit,system-ui,sans-serif;display:flex;overflow:hidden;animation:fade .25s ease}
-  @keyframes fade{from{opacity:0}}
-  button{font-family:inherit;cursor:pointer;background:none;border:0;color:inherit}
-  button:active{transform:translateY(1px)}
-  button:focus-visible,select:focus-visible{outline:1.5px dashed var(--muted);outline-offset:3px}
-  @media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
-
-  aside{width:208px;flex:none;border-right:1px solid var(--line);display:flex;flex-direction:column;padding:20px 18px;gap:2px}
-  .logo{font-size:19px;font-weight:700;letter-spacing:-.2px}
-  .tag{color:var(--faint);font-size:13px;padding:3px 0 22px}
-  .nav{display:flex;align-items:center;gap:10px;width:100%;text-align:left;color:var(--muted);font-size:14.5px;padding:10px 12px;border-radius:9px}
-  .nav:hover{background:#242424;color:var(--ink)}
-  .nav.on{background:#242424;color:var(--ink);font-weight:600}
-  .nav svg{width:17px;height:17px;flex:none}
-  .side-stats{margin-top:auto;border-top:1px dashed var(--line);padding-top:14px;display:flex;flex-direction:column;gap:7px}
-  .side-stats div{display:flex;justify-content:space-between;font-size:13.5px;color:var(--muted)}
-  .side-stats b{color:var(--ink);font-weight:600}
-  .side-stats .freed b{color:var(--keep)}
-
-  main{flex:1;display:flex;flex-direction:column;min-width:0}
-  header{display:flex;align-items:center;gap:18px;padding:16px 26px;border-bottom:1px solid var(--line)}
-  header .folder{flex:1;color:var(--muted);font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .pick{font-size:14.5px;font-weight:600;text-decoration:underline;text-underline-offset:4px}
-  .pick:hover{color:var(--keep)}
-  select{background:var(--bg);color:var(--muted);border:0;font-size:14px;font-family:inherit;cursor:pointer}
-  .stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:24px;overflow:hidden}
-
-  .progress{width:520px;max-width:92%;display:flex;align-items:center;gap:14px;color:var(--muted);font-size:13px}
-  .bar{flex:1;height:2px;background:var(--line)}
-  .bar i{display:block;height:100%;width:0;background:var(--muted);transition:width .3s ease}
-
-  .filters{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}
-  .filter{color:var(--faint);font-size:14px;padding:2px 0}
-  .filter:hover{color:var(--ink)}
-  .filter.on{color:var(--ink);font-weight:600;text-decoration:underline;text-underline-offset:5px}
-
-  .stack{position:relative;width:520px;max-width:92%}
-  .ghost{display:none}
-  .card{position:relative;background:var(--panel);border:1.5px solid #3a3a3a;border-radius:6px;padding:24px;cursor:grab;user-select:none;touch-action:none;will-change:transform;transform:rotate(-.4deg)}
-  .card:active{cursor:grabbing}
-  .card.enter{animation:enter .25s ease}
-  @keyframes enter{from{transform:translateY(12px) rotate(.6deg);opacity:0}}
-  .preview{height:170px;border:1.5px dashed #3a3a3a;border-radius:4px;display:flex;align-items:center;justify-content:center;overflow:hidden;margin-bottom:20px}
-  .preview img{max-width:100%;max-height:100%;object-fit:contain}
-  .preview .kind{color:var(--faint);font-size:14px;display:flex;flex-direction:column;align-items:center;gap:8px}
-  .preview .kind svg{width:38px;height:38px;stroke:var(--faint)}
-  .preview pre{align-self:stretch;text-align:left;padding:16px 18px;font-size:12.5px;line-height:1.55;color:var(--muted);overflow:hidden;white-space:pre-wrap;word-break:break-word;font-family:inherit}
-  .fname{font-size:22px;font-weight:650;line-height:1.3;word-break:break-all}
-  .meta{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;color:var(--muted);font-size:14px}
-  .chip b{color:var(--ink);font-weight:650}
-  .path{color:var(--faint);font-size:12.5px;margin-top:12px;word-break:break-all;line-height:1.5}
-  .card-actions{display:flex;gap:18px;margin-top:16px;border-top:1px dashed var(--line);padding-top:14px}
-  .card-actions button{color:var(--muted);font-size:13.5px;text-decoration:underline;text-underline-offset:3px}
-  .card-actions button:hover{color:var(--ink)}
-  .stamp{position:absolute;top:20px;font-size:24px;font-weight:800;letter-spacing:2px;padding:1px 12px;border:3px solid;border-radius:4px;opacity:0;pointer-events:none;z-index:2;background:var(--panel)}
-  .stamp.del{left:20px;color:var(--del);border-color:var(--del);transform:rotate(-9deg)}
-  .stamp.keep{right:20px;color:var(--keep);border-color:var(--keep);transform:rotate(9deg)}
-
-  .btns{display:flex;gap:26px;align-items:flex-start}
-  .btn{text-align:center;color:var(--faint);font-size:12.5px}
-  .btn button{width:58px;height:58px;border-radius:50%;font-size:23px;display:flex;align-items:center;justify-content:center;margin:0 auto 7px;border:1.5px solid #3a3a3a;color:var(--muted);background:var(--panel);transition:transform .12s}
-  .btn button:hover{transform:translateY(-2px) rotate(-2deg)}
-  .btn.del button{background:var(--del);border-color:var(--del);color:#fff}
-  .btn.keep button{background:var(--keep);border-color:var(--keep);color:#0d2b20}
-  .btn.undo button{width:46px;height:46px;font-size:19px;margin-top:6px}
-  .next-up{color:var(--faint);font-size:12.5px;max-width:520px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .hint{color:var(--faint);font-size:12.5px}
-  .hint kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;font-family:inherit;font-size:11.5px}
-
-  .empty{text-align:left;color:var(--muted);line-height:1.65;max-width:440px}
-  .empty h2{color:var(--ink);font-size:28px;margin-bottom:8px}
-  .empty .big{font-size:16px;color:var(--ink)}
+  body{background:var(--bg);color:var(--ink);font-family:Outfit,system-ui,sans-serif;font-size:15px;display:flex;overflow:hidden;animation:fade .25s ease}
   .hidden{display:none !important}
+  @keyframes fade{from{opacity:0}}
+  @keyframes bump{40%{transform:scale(1.22)}}
+  button{font:inherit;cursor:pointer;background:none;border:0;color:inherit}
+  button:focus-visible,select:focus-visible{outline:1.5px dashed var(--muted);outline-offset:4px}
 
-  .dupes{width:640px;max-width:94%}
-  .dupe-head{display:flex;align-items:baseline;gap:12px;margin-bottom:6px}
-  .dupe-head h2{font-size:24px;flex:1}
-  .scan{font-size:14.5px;font-weight:600;text-decoration:underline;text-underline-offset:4px}
-  .scan:hover{color:var(--keep)}
-  .group{border-top:1px solid var(--line);padding:16px 0;animation:enter .25s ease}
-  .group .ghead{display:flex;align-items:center;gap:12px;font-size:14.5px;margin-bottom:8px;flex-wrap:wrap}
-  .group .ghead .waste{color:var(--del);font-weight:600}
-  .group .ghead button{margin-left:auto;color:var(--muted);font-size:13px;text-decoration:underline;text-underline-offset:3px}
-  .group .ghead button:hover{color:var(--ink)}
-  .copy{display:flex;align-items:center;gap:10px;padding:6px 0;font-size:13px;color:var(--muted)}
-  .copy .p{flex:1;word-break:break-all;font-size:12.5px}
-  .copy .keep-tag{color:var(--keep);font-size:12px;font-weight:600;flex:none}
-  .copy button{color:var(--muted);font-size:12.5px;text-decoration:underline;text-underline-offset:3px;flex:none}
-  .copy button:hover{color:var(--del)}
-  .copy.gone{opacity:.38}
-  .copy.gone .p{text-decoration:line-through}
+  /* links */
+  .link{color:var(--ink);font-weight:600;white-space:nowrap;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:4px;transition:text-underline-offset .18s var(--spring),color .15s}
+  .link:hover{text-underline-offset:7px;color:var(--keep)}
+  .link:active{text-underline-offset:2px}
+  .link.soft{color:var(--muted);font-weight:400}
+  .link.soft:hover{color:var(--ink)}
+  .link.x:hover{color:var(--del)}
+  .link:disabled{color:var(--faint);text-decoration:none;cursor:default}
 
-  .toast{position:fixed;bottom:24px;left:50%;transform:translate(-50%,10px) rotate(-.5deg);background:#262626;border:1.5px solid #454545;color:var(--ink);border-radius:6px;padding:10px 16px;font-size:14px;opacity:0;pointer-events:none;transition:all .2s ease;z-index:10}
-  .toast.show{opacity:1;transform:translate(-50%,0) rotate(-.5deg)}
+  aside{width:216px;flex:none;border-right:1px solid var(--line);display:flex;flex-direction:column;padding:22px 20px}
+  .brand{display:flex;align-items:center;gap:11px;font-size:20px;font-weight:700;letter-spacing:-.2px}
+  .brand svg{width:34px;height:31px;flex:none;overflow:visible}
+  .brand rect{transition:transform .3s var(--spring);transform-box:fill-box;transform-origin:50% 100%}
+  .brand:hover .b1{transform:rotate(-18deg)}
+  .brand:hover .b2{transform:rotate(14deg)}
+  .b1{transform:rotate(-8deg)}.b2{transform:rotate(7deg)}
+  .tag{color:var(--faint);font-size:14px;padding:6px 0 22px}
+  nav{position:relative}
+  .pill{position:absolute;left:0;right:0;top:0;height:42px;border-radius:9px;background:#272727;transition:transform .32s var(--spring)}
+  .nav{position:relative;display:flex;align-items:center;gap:10px;width:100%;height:42px;text-align:left;color:var(--muted);padding:0 12px;transition:color .15s}
+  .nav:hover,.nav.on{color:var(--ink)}
+  .nav.on{font-weight:600}
+  .nav svg{width:18px;height:18px;flex:none;transition:transform .25s var(--spring)}
+  .nav:hover svg{transform:rotate(-8deg) scale(1.1)}
+
+  .side-stats{margin-top:auto;font-size:14px}
+  .tally{display:flex;flex-wrap:wrap;gap:6px 5px;min-height:14px;margin-bottom:16px}
+  .tally i{width:3px;height:14px;background:var(--keep);transform:rotate(14deg)}
+  .tally i.del{background:var(--del);transform:rotate(-14deg)}
+  .tally i.new{animation:draw .25s var(--out);transform-origin:50% 100%}
+  @keyframes draw{from{scale:1 0}}
+  .side-stats dl{border-top:1px dashed var(--line);padding-top:14px;display:grid;gap:8px}
+  .side-stats dl div{display:flex;justify-content:space-between;color:var(--muted)}
+  .side-stats dd{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+  .side-stats dd.bump{animation:bump .3s var(--out)}
+  #s-freed{color:var(--keep)}
+
+  main{flex:1;display:flex;flex-direction:column;min-width:0;position:relative}
+  header{display:flex;align-items:center;gap:22px;height:62px;flex:none;padding:0 26px;border-bottom:1px solid var(--line)}
+  header .folder{flex:1;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  select{background:var(--bg);color:var(--muted);border:0;font:inherit;cursor:pointer}
+  select:hover{color:var(--ink)}
+  .stage{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;padding:24px 26px;overflow:hidden;animation:fade .2s ease}
+
+  .progress{width:540px;display:flex;align-items:center;gap:14px;color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
+  .bar{flex:1;height:3px;background:var(--line)}
+  .bar i{display:block;height:100%;width:0;background:var(--ink);transition:width .4s var(--out)}
+  .filters{position:relative;display:flex;gap:20px;margin-top:16px;padding-bottom:6px}
+  .filter{white-space:nowrap;color:var(--faint);transition:color .15s}
+  .filter small{font-size:13px;margin-left:4px;font-variant-numeric:tabular-nums}
+  .filter:hover,.filter.on{color:var(--ink)}
+  .under-line{position:absolute;left:0;bottom:0;height:2px;width:1px;background:var(--ink);transform-origin:0 0;transition:transform .32s var(--spring)}
+
+  /* card stack. --p is 0 to 1, how far the top card has been dragged */
+  .stack{position:relative;width:540px;height:min(440px,calc(100vh - 341px));margin:auto 0;--p:0;transition:--p .24s var(--out)}
+  .card{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--panel);border:1.5px solid var(--edge);border-radius:7px;padding:22px 24px 0;user-select:none}
+  #card{cursor:grab;touch-action:none;will-change:transform;transform:rotate(-.4deg)}
+  #card:active{cursor:grabbing}
+  #under{transform:translate(calc(7px*(1 - var(--p))),calc(7px*(1 - var(--p)))) rotate(calc(-.4deg + 2.2deg*(1 - var(--p))))}
+  #ghost{transform:translate(calc(-6px + 13px*var(--p)),calc(11px - 4px*var(--p))) rotate(calc(-2.6deg + 4.4deg*var(--p)))}
+  #ghost.in{animation:fade .25s ease}
+  .stack.deal .card{animation:deal .38s var(--spring) backwards}
+  .stack.deal #under{animation-delay:.05s}
+  .stack.deal #card{animation-delay:.1s}
+  @keyframes deal{from{translate:0 46px;rotate:-5deg;opacity:0}}
+  .preview{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .preview>div{width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+  .preview img,.preview video{max-width:100%;max-height:100%;object-fit:contain;pointer-events:none;border-radius:3px}
+  .kind{display:flex;flex-direction:column;align-items:center;gap:10px;color:var(--faint)}
+  .kind svg{width:92px;height:92px;stroke:currentColor}
+  .kind img.app{width:auto;height:auto;max-width:min(128px,100%);max-height:128px;border-radius:0}
+  .k-image{color:#e9a6d8}.k-video{color:#7db4ff}.k-audio{color:#ffc35c}.k-archive{color:#d3a97c}.k-installer{color:#ff9d7a}.k-doc{color:#e8e2d0}.k-code{color:#a5d873}
+  .playing .kind svg{animation:bop .5s ease-in-out infinite alternate}
+  @keyframes bop{from{transform:rotate(-7deg)}to{transform:rotate(7deg) translateY(-5px)}}
+  .preview pre{align-self:flex-start;width:100%;font:inherit;font-size:14px;line-height:1.55;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere}
+  .info{display:grid;grid-template-columns:1fr auto;gap:5px 20px;align-items:baseline;border-top:1px dashed var(--edge);margin-top:18px;padding-top:15px}
+  .fname{font-size:21px;font-weight:650;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .size{font-size:26px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+  .meta{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .age{color:var(--muted);text-align:right}
+  .card-actions{display:flex;gap:20px;height:56px;align-items:center;font-size:14.5px}
+  .stamp{position:absolute;top:26px;font-size:32px;font-weight:800;letter-spacing:1px;line-height:1;padding:7px 13px;border:4px solid;border-radius:5px;opacity:0;pointer-events:none;z-index:2;background:var(--panel)}
+  .stamp.del{right:24px;color:var(--del);border-color:var(--del);transform:rotate(10deg)}
+  .stamp.keep{left:24px;color:var(--keep);border-color:var(--keep);transform:rotate(-10deg)}
+  .stamp.slam{animation:slam .16s var(--out)}
+  @keyframes slam{from{scale:1.7}}
+
+  .btns{display:grid;grid-template-columns:repeat(4,76px);gap:14px;justify-items:center;margin-bottom:44px}
+  .btn{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:9px;color:var(--muted);font-size:14px;white-space:nowrap}
+  .btn span{width:62px;height:62px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:1.5px solid var(--edge);transition:transform .22s var(--spring),border-color .15s;transform:scale(var(--s,1))}
+  .btn svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .25s var(--spring)}
+  .btn.small span{width:50px;height:50px;margin-bottom:6px;color:var(--ink)}
+  .btn.small svg{width:21px;height:21px}
+  .btn:hover{color:var(--ink)}
+  .btn:hover span{transform:scale(1.07);border-color:var(--muted)}
+  .btn:active span,.btn.hit span{transform:scale(.88)}
+  #btn-del span{background:var(--del);border-color:var(--del);color:#2b0d08}
+  #btn-keep span{background:var(--keep);border-color:var(--keep);color:#0d2b20}
+  #btn-del:hover svg{transform:rotate(90deg)}
+  #btn-undo:hover svg{transform:rotate(-40deg)}
+  #btn-skip:hover svg{transform:translateY(3px)}
+  #btn-keep:hover svg{transform:scale(1.18)}
+
+  .empty{margin:auto;width:460px;color:var(--muted);font-size:16px;line-height:1.6;animation:fade .25s ease}
+  .empty h2{color:var(--ink);font-size:32px;line-height:1.2;letter-spacing:-.4px;margin-bottom:10px}
+  .huge{color:var(--keep);font-size:88px;font-weight:750;line-height:1;letter-spacing:-3px;font-variant-numeric:tabular-nums}
+  .rows{margin-top:24px;border-top:1px solid var(--line)}
+  .row{display:flex;align-items:center;gap:20px;width:100%;padding:14px 0;border-bottom:1px solid var(--line);text-align:left;color:var(--ink);font-size:17px;font-weight:600}
+  .row span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:transform .25s var(--spring)}
+  .row em{font-style:normal;font-weight:400;font-size:15px;color:var(--faint)}
+  .row.bad{color:var(--del)}
+  .row.ask{padding:8px 0;animation:fade .2s ease}
+  .row.ask .link{font-size:15px}
+  button.row:hover span{transform:translateX(8px)}
+  button.row svg{width:20px;height:20px;fill:none;stroke:var(--faint);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .25s var(--spring),stroke .15s}
+  button.row:hover svg{transform:translateX(5px);stroke:var(--keep)}
+
+  /* start screen wordmark, the cards fan out when it loads */
+  .brand.big{color:#fff;gap:18px;font-size:58px;line-height:1;letter-spacing:-1.5px;margin-bottom:40px}
+  .brand.big svg{width:84px;height:73px}
+  .brand.big rect{animation:fan .6s var(--spring) .15s backwards}
+  .brand.big path{animation:slide .45s var(--spring) .4s backwards}
+  @keyframes fan{from{transform:none}}
+  @keyframes slide{from{transform:translateX(-9px);opacity:0}}
+
+  #view-dupes,#view-bin{overflow-y:auto;scrollbar-color:var(--edge) transparent;padding-top:34px}
+  .nav .count{margin-left:auto;color:var(--del);font-variant-numeric:tabular-nums}
+  .nav .count.bump{animation:bump .3s var(--out)}
+  .nav .lid{transition:transform .25s var(--spring);transform-origin:4px 7px}
+  .nav.catch .lid{transform:rotate(-24deg)}
+  #view-bin{padding-bottom:0}
+  #view-bin .dupes{flex:1 0 auto}
+  #bin-info{color:var(--muted);font-size:16px;line-height:1.6;margin:8px 0 22px}
+  #bin-bar,#dupes-bar{margin-bottom:22px;flex:none}
+  .item{position:relative;display:flex;align-items:center;gap:20px;height:58px;border-top:1px solid var(--line);overflow:hidden}
+  .item .t{flex:1;min-width:0;transition:padding .16s var(--out)}
+  .item .t p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .item .t p:first-child{font-size:16px;font-weight:600}
+  .item .t p:last-child{color:var(--faint);font-size:14px}
+  .item .t p.warn{color:var(--del)}
+  .item em{font-style:normal;font-weight:600;font-variant-numeric:tabular-nums;transition:transform .25s var(--spring)}
+  /* hover buttons, the size slides left to make room */
+  .acts{position:absolute;right:0;top:0;height:100%;display:flex;align-items:center;gap:4px;margin-right:-9px;opacity:0;transform:translateX(24px);transition:transform .25s var(--spring),opacity .15s}
+  .acts button{width:38px;height:38px;display:flex;align-items:center;justify-content:center;color:var(--muted)}
+  .acts button:focus-visible{outline-offset:-9px}
+  .acts button:hover{color:var(--ink)}
+  .acts [data-act=back]:hover{color:var(--keep)}
+  .acts svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s var(--spring)}
+  .acts button:hover svg{transform:scale(1.2)}
+  .acts button:active svg{transform:scale(.85)}
+  .item:hover .acts,.item:has(:focus-visible) .acts{opacity:1;transform:none}
+  .item:hover .t,.item:has(:focus-visible) .t{padding-right:86px}
+  .item:hover em,.item:has(:focus-visible) em{transform:translateX(-86px)}
+  .item{transition:transform .26s cubic-bezier(.4,.2,.7,1),opacity .22s,height .2s ease .1s}
+  .item.back,.item.toss{pointer-events:none}
+  .item.back{transform:translateX(120px);opacity:0;height:0}
+  .item.toss{transform:translate(-160px,20px) rotate(-5deg);opacity:0;height:0}
+  #old{padding:44px 0 24px;animation:fade .25s ease}
+  .old-head{display:flex;align-items:baseline;gap:20px}
+  .old-head h3{flex:1;font-size:21px;font-weight:650}
+  #old-info{color:var(--muted);margin:4px 0 16px}
+  #old-list .item:hover .t,#old-list .item:has(:focus-visible) .t{padding-right:44px}
+  #old-list .item:hover em,#old-list .item:has(:focus-visible) em{transform:translateX(-44px)}
+  .run{position:sticky;bottom:0;width:680px;max-width:100%;display:flex;align-items:center;gap:24px;padding:18px 0;background:var(--bg);border-top:1px solid var(--edge)}
+  .run p{flex:1;color:var(--muted)}
+  .go{background:var(--del);color:#2b0d08;font-size:16px;font-weight:700;border-radius:7px;padding:12px 20px;transition:transform .2s var(--spring)}
+  .go:hover{transform:rotate(-1.2deg) scale(1.03)}
+  .go:active{transform:scale(.95)}
+  .dupes{width:680px;max-width:100%}
+  .dupe-head{display:flex;align-items:baseline;gap:20px}
+  .dupe-head h2{font-size:32px;line-height:1.2;letter-spacing:-.4px;flex:1}
+  #dupes-info{color:var(--muted);font-size:16px;line-height:1.6;margin:8px 0 22px}
+  .waste{color:var(--del);font-weight:600}
+  .group{border-top:1px solid var(--line);padding:18px 0}
+  .group.fresh{animation:fade .3s ease}
+  .ghead{display:flex;align-items:center;gap:14px;margin-bottom:8px}
+  .ghead .pic{width:46px;height:46px;flex:none;display:flex;align-items:center;justify-content:center}
+  .ghead .pic img{width:46px;height:46px;object-fit:cover;border-radius:3px}
+  .ghead .pic svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  .ghead .t{flex:1;min-width:0}
+  .ghead .t b{display:block;font-size:17px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ghead .t span{color:var(--muted);font-size:14px}
+  .ghead .end{color:var(--keep);font-weight:600}
+  .copy{display:flex;align-items:center;gap:18px;height:34px;padding-left:60px;color:var(--muted);font-size:14.5px}
+  .copy .p{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .copy .p span{background:linear-gradient(var(--del),var(--del)) 0 55%/0 2px no-repeat}
+  .copy.gone .p{color:var(--faint)}
+  .copy.gone .p span{background-size:100% 2px}
+  .copy.gone.just .p span{animation:strike .35s var(--out)}
+  @keyframes strike{from{background-size:0 2px}}
+  .copy .keep-tag{color:var(--keep);font-weight:600}
+
+  .toast{position:absolute;top:9px;left:16px;max-width:min(460px,calc(100% - 290px));height:44px;display:flex;gap:18px;align-items:center;transform:translateY(-60px) rotate(-2deg);background:var(--ink);color:#1a1a1a;font-weight:500;border-radius:6px;padding:0 16px;opacity:0;pointer-events:none;transition:transform .32s var(--spring),opacity .15s;z-index:10}
+  .toast span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .toast button{font-weight:700;text-decoration:underline;text-underline-offset:3px}
+  .toast.show{opacity:1;pointer-events:auto;transform:rotate(-.4deg)}
+
+  @media (max-width:960px){.filter:not(.on) small{display:none}}
+  @media (max-height:740px){.btns{margin-bottom:22px}.stage{padding-top:16px}.filters{margin-top:10px}.stack{height:calc(100vh - 306px)}.kind svg{width:64px;height:64px}.brand.big{margin-bottom:26px}.card-actions{height:48px}}
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none !important;transition:none !important}}
 </style>
 </head>
 <body>
 <aside>
-  <div style="display:flex;align-items:center;gap:11px;padding:0 8px 2px">
-    <svg width="34" height="34" viewBox="0 0 42 42" fill="none" style="flex:none"><rect x="6" y="10" width="20" height="24" rx="4" stroke="#6f6f6f" stroke-width="2.4" transform="rotate(-8 16 22)"/><rect x="15" y="8" width="20" height="24" rx="4" fill="#242424" stroke="#f0f0f0" stroke-width="2.4" transform="rotate(7 25 20)"/><path d="M21 20h9m0 0-3.5-3.5M30 20l-3.5 3.5" stroke="#43d9a3" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    <p class="logo" style="padding:0">swipe2clean</p>
+  <div class="brand">
+    <svg viewBox="3 6 36 31" fill="none"><rect class="b1" x="6" y="10" width="20" height="24" rx="4" stroke="#7a7a7a" stroke-width="2.4"/><rect class="b2" x="15" y="8" width="20" height="24" rx="4" fill="#242424" stroke="#f0f0f0" stroke-width="2.4"/><path d="M21 20h9m0 0-3.5-3.5M30 20l-3.5 3.5" stroke="#43d9a3" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    swipe2clean
   </div>
-  <p class="tag">one file at a time.</p>
-  <button class="nav on" data-view="clean">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M8 6V5a3 3 0 0 1 3-3h2a3 3 0 0 1 3 3v1"/></svg>
-    clean
-  </button>
-  <button class="nav" data-view="dupes">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M16 8V6a3 3 0 0 0-3-3H6a3 3 0 0 0-3 3v7a3 3 0 0 0 3 3h2"/></svg>
-    duplicates
-  </button>
+  <p class="tag">by <button class="link soft" id="site" title="vihar.cc">vihar modugula</button></p>
+  <nav>
+    <div class="pill" id="pill"></div>
+    <button class="nav on" data-view="clean">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M8 6V5a3 3 0 0 1 3-3h2a3 3 0 0 1 3 3v1"/></svg>
+      clean
+    </button>
+    <button class="nav" data-view="dupes">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M16 8V6a3 3 0 0 0-3-3H6a3 3 0 0 0-3 3v7a3 3 0 0 0 3 3h2"/></svg>
+      duplicates
+    </button>
+    <button class="nav" data-view="bin">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path class="lid" d="M4 7h16M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>
+      to delete
+      <b class="count" id="n-bin"></b>
+    </button>
+  </nav>
   <div class="side-stats">
-    <div><span>reviewed</span><b id="s-count">0 of 0</b></div>
-    <div class="freed"><span>freed</span><b id="s-freed">0 B</b></div>
-    <div><span>kept</span><b id="s-kept">0</b></div>
-    <div><span>deleted</span><b id="s-deleted">0</b></div>
+    <div class="tally" id="tally"></div>
+    <dl>
+      <div><dt>will free</dt><dd id="s-freed">0 B</dd></div>
+      <div><dt>kept</dt><dd id="s-kept">0</dd></div>
+      <div><dt>freed all time</dt><dd id="s-total">0 B</dd></div>
+    </dl>
   </div>
 </aside>
 
 <main>
   <header>
     <span class="folder" id="folder">no folder picked yet</span>
+    <button class="link soft hidden" id="rekeep"></button>
     <select id="sort" title="order">
       <option value="size">biggest first</option>
       <option value="old">oldest first</option>
       <option value="new">newest first</option>
-      <option value="name">name a–z</option>
+      <option value="name">name a-z</option>
     </select>
-    <button class="pick" id="pick">pick folder</button>
+    <button class="link" id="pick">pick folder</button>
   </header>
 
   <section class="stage" id="view-clean">
-    <div class="progress" id="progress">
-      <span id="p-label">0 of 0</span>
+    <div class="progress hidden" id="progress">
+      <span id="p-label"></span>
       <div class="bar"><i id="barfill"></i></div>
       <span id="p-left"></span>
     </div>
-
     <div class="filters hidden" id="filters">
       <button class="filter on" data-f="all">all</button>
-      <button class="filter" data-f="big">biggest</button>
-      <button class="filter" data-f="old">old</button>
+      <button class="filter" data-f="big" title="50 MB and up">huge</button>
+      <button class="filter" data-f="old" title="not touched in 6 months">old</button>
       <button class="filter" data-f="installer">installers</button>
       <button class="filter" data-f="image">images</button>
       <button class="filter" data-f="video">videos</button>
       <button class="filter" data-f="archive">archives</button>
+      <i class="under-line" id="under-line"></i>
     </div>
+
     <div class="empty" id="empty">
+      <div class="brand big"><svg viewBox="3 6 36 31" fill="none"><rect class="b1" x="6" y="10" width="20" height="24" rx="4" stroke="#7a7a7a" stroke-width="2.4"/><rect class="b2" x="15" y="8" width="20" height="24" rx="4" fill="#242424" stroke="#f0f0f0" stroke-width="2.4"/><path d="M21 20h9m0 0-3.5-3.5M30 20l-3.5 3.5" stroke="#43d9a3" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>swipe2clean</div>
       <h2>pick a folder to start</h2>
-      <p>one file at a time. swipe left to delete, right to keep.<br>
-      deleted files go to the recycle bin, so nothing is gone for good.</p>
+      <p>left deletes, right keeps. files you delete go on a list first, so you can check it before anything is removed.</p>
+      <div class="rows" id="start-rows"></div>
     </div>
 
     <div class="stack hidden" id="stack">
-      <div class="ghost g2"></div>
-      <div class="ghost"></div>
+      <div class="card" id="ghost"></div>
+      <div class="card" id="under">
+        <div class="preview" id="u-preview"></div>
+        <div class="info"><p class="fname"></p><p class="size"></p><p class="meta"></p><p class="age"></p></div>
+        <div class="card-actions"></div>
+      </div>
       <div class="card" id="card">
         <span class="stamp del" id="stamp-del">DELETE</span>
         <span class="stamp keep" id="stamp-keep">KEEP</span>
         <div class="preview" id="preview"></div>
-        <p class="fname" id="fname"></p>
-        <div class="meta" id="meta"></div>
-        <p class="path" id="path"></p>
+        <div class="info"><p class="fname"></p><p class="size"></p><p class="meta"></p><p class="age"></p></div>
         <div class="card-actions">
-          <button id="act-open">open file</button>
-          <button id="act-reveal">show in explorer</button>
+          <button class="link soft hidden" id="act-play">play</button>
+          <button class="link soft" id="act-open">open file</button>
+          <button class="link soft" id="act-reveal">show in explorer</button>
         </div>
       </div>
     </div>
 
     <div class="btns hidden" id="btns">
-      <div class="btn del"><button id="btn-del" title="delete">✕</button>delete</div>
-      <div class="btn undo"><button id="btn-undo" title="undo">↩</button>undo</div>
-      <div class="btn undo"><button id="btn-skip" title="skip for now">↓</button>skip</div>
-      <div class="btn keep"><button id="btn-keep" title="keep">♥</button>keep</div>
+      <button class="btn" id="btn-del"><span><svg viewBox="0 0 24 24"><path d="M5.5 5.5l13 13M18.5 5.5l-13 13"/></svg></span>← delete</button>
+      <button class="btn small" id="btn-undo"><span><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></span>z undo</button>
+      <button class="btn small" id="btn-skip"><span><svg viewBox="0 0 24 24"><path d="M12 4v16m0 0 6-6m-6 6-6-6"/></svg></span>↓ skip</button>
+      <button class="btn" id="btn-keep"><span><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 20S3.5 14.8 3.5 9A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8.500 2c0 5.800-8.500 11-8.500 11z"/></svg></span>keep →</button>
     </div>
-    <p class="next-up hidden" id="next-up"></p>
-    <p class="hint hidden" id="hint">drag the card, or <kbd>←</kbd> delete · <kbd>→</kbd> keep · <kbd>↓</kbd> skip · <kbd>z</kbd> undo</p>
   </section>
 
-  <section class="stage hidden" id="view-dupes" style="justify-content:flex-start;padding-top:36px;overflow-y:auto">
+  <section class="stage hidden" id="view-dupes">
     <div class="dupes">
-      <div class="dupe-head">
-        <h2>duplicates</h2>
-        <button class="scan" id="scan-dupes">scan folder</button>
-      </div>
-      <div class="empty" id="dupes-empty" style="text-align:left">
-        <p>exact copies only, matched by file hash.<br>pick a folder up top, then scan.</p>
-      </div>
+      <div class="dupe-head"><h2>duplicates</h2><button class="link" id="scan-dupes">scan folder</button></div>
+      <div id="dupes-info"></div>
+      <div class="bar hidden" id="dupes-bar"><i id="dupes-fill"></i></div>
       <div id="dupes-list"></div>
     </div>
   </section>
+  <section class="stage hidden" id="view-bin">
+    <div class="dupes">
+      <div class="dupe-head"><h2 id="bin-title">nothing to delete</h2></div>
+      <p id="bin-info"></p>
+      <div class="bar hidden" id="bin-bar"><i id="bin-fill"></i></div>
+      <div id="bin-list"></div>
+      <div class="hidden" id="old">
+        <div class="old-head"><h3>recently deleted</h3><button class="link soft" id="old-all">put all back</button></div>
+        <p id="old-info"></p>
+        <div id="old-list"></div>
+      </div>
+    </div>
+    <div class="run hidden" id="run">
+      <p id="run-text"></p>
+      <button class="link soft" id="run-clear">put everything back</button>
+      <button class="go" id="run-go"></button>
+    </div>
+  </section>
+  <div class="toast" id="toast"><span id="toast-msg"></span><button id="toast-undo">undo</button></div>
 </main>
-<div class="toast" id="toast"></div>
 
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-let allFiles = [], files = [], idx = 0, activeFilter = 'all', freed = 0, kept = 0, deleted = 0, history = [], folder = null, busy = false;
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const api = new Proxy({}, {get: (_, name) => (...a) => window.pywebview.api[name](...a)});
+
+// queue = files left to go through, queue[0] is the card on screen
+// decided = paths kept or marked, marked = delete list, path -> {f, keeper}
+// gone = actually deleted
+let marked = new Map(), lastRun = [], purged = null, running = false, told = false;
+let allFiles = [], queue = [], matching = 0, activeFilter = 'all', folder = null, skippedKept = 0;
+let decided = new Set(), gone = new Set(), past = [];
+let keptNow = new Set(), kept = 0, total = 0, busy = false;
 
 const ICONS = {
   image:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m5 17 4.5-4.5 3 3L16 12l3 3"/>',
@@ -219,12 +372,12 @@ const ICONS = {
 };
 function kindOf(ext){
   const has = list => list.includes(ext);
-  if (has([".png",".jpg",".jpeg",".gif",".webp",".bmp",".svg"])) return ["image","image"];
+  if (has([".png",".jpg",".jpeg",".gif",".webp",".avif",".bmp",".svg"])) return ["image","image"];
   if (has([".mp4",".mkv",".mov",".webm",".avi"])) return ["video","video"];
-  if (has([".mp3",".wav",".flac",".ogg",".m4a"])) return ["audio","audio"];
-  if (has([".zip",".rar",".7z",".tar",".gz"])) return ["archive","archive"];
-  if (has([".exe",".msi"])) return ["installer","installer"];
-  if (has([".pdf",".doc",".docx",".txt",".md",".xls",".xlsx",".ppt",".pptx"])) return ["doc", ext.slice(1)];
+  if (has([".mp3",".wav",".flac",".ogg",".m4a",".opus"])) return ["audio","audio"];
+  if (has([".zip",".rar",".7z",".tar",".gz",".iso"])) return ["archive","archive"];
+  if (has([".exe",".msi",".msix"])) return ["installer","installer"];
+  if (has([".pdf",".doc",".docx",".txt",".md",".xls",".xlsx",".ppt",".pptx",".csv",".log"])) return ["doc", ext.slice(1)];
   if (has([".py",".js",".ts",".html",".css",".json",".lua",".c",".cpp",".java"])) return ["code", ext.slice(1)];
   return ["file", ext ? ext.slice(1) + " file" : "file"];
 }
@@ -244,282 +397,757 @@ function ageOf(t){
   const y = (d/365).toFixed(1).replace(/\.0$/,"");
   return y + (y==="1"?" year":" years") + " old";
 }
+const TEXT = [".txt",".md",".csv",".log",".json",".py",".js",".ts",".html",".css",".lua",".c",".cpp",".java"];
+function fileUrl(path){
+  const [drive, ...rest] = path.split("\\");
+  return "file:///" + drive + "/" + rest.map(encodeURIComponent).join("/");
+}
+const ARROW = "<svg viewBox='0 0 24 24'><path d='M4 12h16m0 0-6-6m6 6-6 6'/></svg>";
+// replay a css animation
+function replay(el, cls){ el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+
 let toastTimer;
-function toast(msg){
-  const t = $("toast"); t.textContent = msg; t.classList.add("show");
+function toast(msg, onUndo){
+  toastUndo = onUndo;
+  $("toast-msg").textContent = msg;
+  $("toast-undo").classList.toggle("hidden", !onUndo);
+  $("toast").classList.add("show");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(()=>t.classList.remove("show"), 2400);
+  toastTimer = setTimeout(()=>$("toast").classList.remove("show"), onUndo ? 8000 : 2600);
 }
+let toastUndo = null;
+$("toast-undo").onclick = () => toastUndo && toastUndo();
 
-function sortFiles(){
-  const mode = $("sort").value;
-  const by = { size:(a,b)=>b.size-a.size, old:(a,b)=>a.mtime-b.mtime,
-               new:(a,b)=>b.mtime-a.mtime, name:(a,b)=>a.name.localeCompare(b.name) };
-  files.sort(by[mode]);
+const TESTS = {
+  all: () => true,
+  big: f => f.size >= 50*1024*1024,
+  old: f => Date.now()/1000 - f.mtime > 180*86400,
+};
+const matches = (f, name = activeFilter) => TESTS[name] ? TESTS[name](f) : kindOf(f.ext)[0] === name;
+const ORDER = {
+  size:(a,b)=>b.size-a.size, old:(a,b)=>a.mtime-b.mtime,
+  new:(a,b)=>b.mtime-a.mtime, name:(a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true})
+};
+function rebuild(){
+  const all = allFiles.filter(f => matches(f));
+  matching = all.length;
+  queue = all.filter(f => !decided.has(f.path) && !gone.has(f.path)).sort(ORDER[$("sort").value]);
 }
-$("sort").onchange = () => { sortFiles(); idx = 0; history = []; render(); };
-
-function applyFilter(){
-  const now = Date.now()/1000;
-  const test = {
-    all: () => true,
-    big: f => f.size >= 50*1024*1024,
-    old: f => now - f.mtime > 180*86400,
-    installer: f => kindOf(f.ext)[0] === "installer",
-    image: f => kindOf(f.ext)[0] === "image",
-    video: f => kindOf(f.ext)[0] === "video",
-    archive: f => kindOf(f.ext)[0] === "archive",
-  }[activeFilter];
-  files = allFiles.filter(test);
-  sortFiles();
-  idx = 0; history = [];
+// blur or the arrow keys keep changing the dropdown
+$("sort").onchange = () => { $("sort").blur(); if (busy) return; rebuild(); render(true); };
+function setFilter(name){
+  activeFilter = name;
+  document.querySelectorAll(".filter").forEach(x => x.classList.toggle("on", x.dataset.f === name));
+  rebuild();
+  renderFilters();
 }
-document.querySelectorAll(".filter").forEach(b => b.onclick = () => {
-  document.querySelectorAll(".filter").forEach(x => x.classList.toggle("on", x === b));
-  activeFilter = b.dataset.f;
-  applyFilter();
-  if (!files.length) $("empty").innerHTML = "<h2>nothing matches</h2><p>no files in that filter. try another one.</p>";
-  render(true);
+document.querySelectorAll(".filter").forEach(b => {
+  b.append(document.createElement("small"));
+  b.onclick = () => { if (busy) return; setFilter(b.dataset.f); render(true); };
 });
+window.addEventListener("resize", renderFilters);
+function countFilters(){
+  document.querySelectorAll(".filter").forEach(b => {
+    const n = allFiles.filter(f => matches(f, b.dataset.f)).length;
+    b.lastChild.textContent = n;
+    b.classList.toggle("hidden", !n && b.dataset.f !== "all");
+  });
+}
+function renderFilters(){
+  const on = document.querySelector(".filter.on");
+  $("under-line").style.transform = "translateX(" + on.offsetLeft + "px) scaleX(" + on.offsetWidth + ")";
+}
 
-function render(animate){
-  const done = idx >= files.length;
-  const showCard = files.length && !done;
-  $("stack").classList.toggle("hidden", !showCard);
-  $("btns").classList.toggle("hidden", !showCard);
-  $("hint").classList.toggle("hidden", !showCard);
+const shown = {};
+function countTo(id, n){
+  const from = shown[id] || 0, start = performance.now(), el = $(id);
+  shown[id] = n;
+  if (from === n || matchMedia("(prefers-reduced-motion:reduce)").matches){ el.textContent = fmtSize(n); return; }
+  const step = now => {
+    if (shown[id] !== n) return;
+    const t = Math.min(1, (now-start)/450);
+    el.textContent = fmtSize(Math.round(from + (n-from)*(1-(1-t)**3)));
+    if (t < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+function setCount(id, n){
+  const el = $(id);
+  if (el.textContent === String(n)) return;
+  el.textContent = n;
+  replay(el, "bump");
+}
+let strokes = 0;
+function renderTally(){
+  const marks = past.filter(p => p.type !== "skip");
+  $("tally").innerHTML = marks.slice(-66).map((p,i,a) =>
+    "<i class='" + (p.type === "keep" ? "" : "del") + (i === a.length-1 && marks.length > strokes ? " new" : "") + "'></i>").join("");
+  strokes = marks.length;
+}
+const markedSize = () => { let n = 0; for (const {f} of marked.values()) n += f.size; return n; };
+function renderStats(){
+  setCount("s-kept", kept);
+  setCount("n-bin", marked.size || "");
+  countTo("s-freed", markedSize());
+  countTo("s-total", total);
+  renderTally();
+}
+
+function fillInfo(el, f){
+  const where = f.path.slice(folder.length, -f.name.length).replace(/^\\|\\$/g, "");
+  const set = (cls, text) => el.querySelector(cls).textContent = text;
+  set(".fname", f.name);
+  set(".size", fmtSize(f.size));
+  set(".meta", (f.about || kindOf(f.ext)[1]) + (where ? " in " + where : ""));
+  set(".age", ageOf(f.mtime));
+  el.querySelector(".fname").title = f.path;
+  el.querySelector(".age").title = fmtDate(f.mtime);
+}
+
+// deal = play the deal animation (new folder/filter/sort)
+function render(deal){
+  const f = queue[0], next = queue[1];
+  for (const id of ["stack","btns"]) $(id).classList.toggle("hidden", !f);
   $("filters").classList.toggle("hidden", !allFiles.length);
   $("progress").classList.toggle("hidden", !allFiles.length);
-  $("next-up").classList.toggle("hidden", !showCard || idx+1 >= files.length);
-  if (showCard && idx+1 < files.length)
-    $("next-up").textContent = "next: " + files[idx+1].name + " · " + fmtSize(files[idx+1].size);
-  $("empty").classList.toggle("hidden", !!showCard);
-  if (done && files.length){
-    $("empty").innerHTML = "<h2>all decided</h2><p class='big'>" + fmtSize(freed) +
-      " freed, " + kept + " kept, " + deleted + " deleted.</p>" +
-      "<p>deleted files are in the recycle bin if you change your mind.</p>";
-  }
-  $("s-count").textContent = Math.min(idx,files.length) + " of " + files.length;
-  $("s-freed").textContent = fmtSize(freed);
-  $("s-kept").textContent = kept;
-  $("s-deleted").textContent = deleted;
-  $("p-label").textContent = Math.min(idx,files.length) + " of " + files.length;
-  $("p-left").textContent = files.length ? (files.length - idx) + " left" : "";
-  $("barfill").style.width = files.length ? (idx/files.length*100)+"%" : "0";
-  if (!showCard) return;
+  $("rekeep").classList.toggle("hidden", !skippedKept);
+  $("rekeep").textContent = "show " + skippedKept + " kept before";
+  $("empty").classList.toggle("hidden", !!f);
+  const done = matching - queue.length;
+  $("p-label").textContent = done + " of " + matching;
+  $("p-left").textContent = queue.length + " left";
+  $("barfill").style.width = matching ? done/matching*100 + "%" : "0";
+  renderStats();
+  if (!f){ dropPreviews([]); if (folder) renderEmpty(); return; }
 
-  const f = files[idx];
-  const [icon, label] = kindOf(f.ext);
-  $("fname").textContent = f.name;
-  $("meta").innerHTML =
-    "<span class='chip'><b>" + fmtSize(f.size) + "</b></span>" +
-    "<span class='chip'>" + label + "</span>" +
-    "<span class='chip'>" + fmtDate(f.mtime) + "</span>" +
-    "<span class='chip'>" + ageOf(f.mtime) + "</span>";
-  $("path").textContent = f.path;
-  const pv = $("preview");
-  if (icon === "image"){
-    pv.innerHTML = "";
-    const img = document.createElement("img");
-    img.src = "file:///" + f.path.replace(/\\/g,"/");
-    img.onerror = () => pv.innerHTML = kindHtml(icon,label);
-    pv.appendChild(img);
-  } else if ([".txt",".md",".json",".py",".js",".ts",".html",".css",".lua",".csv",".log"].includes(f.ext) && f.size < 200000){
-    pv.innerHTML = kindHtml(icon,label);
-    window.pywebview.api.read_text(f.path).then(t => {
-      if (files[idx] === f && t) pv.innerHTML = "<pre></pre>", pv.firstChild.textContent = t;
-    }).catch(()=>{});
-  } else pv.innerHTML = kindHtml(icon,label);
-
-  const card = $("card");
-  card.style.transition = "none";
+  const stack = $("stack"), card = $("card");
+  stack.style.transition = card.style.transition = "none";
+  stack.style.setProperty("--p", 0);
   card.style.transform = "";
   card.style.opacity = "1";
-  $("stamp-del").style.opacity = "0";
-  $("stamp-keep").style.opacity = "0";
-  if (animate){
-    card.classList.remove("enter"); void card.offsetWidth; card.classList.add("enter");
-  }
-}
-function kindHtml(icon,label){
-  return "<div class='kind'><svg viewBox='0 0 24 24' fill='none' stroke-width='1.6' " +
-    "stroke-linecap='round' stroke-linejoin='round'>" + ICONS[icon] + "</svg>" + label + "</div>";
+  stamps(0);
+  fillInfo(card, f);
+  $("preview").replaceChildren(previewOf(f));
+  $("under").classList.toggle("hidden", !next);
+  if (next){ fillInfo($("under"), next); $("u-preview").replaceChildren(previewOf(next)); }
+  $("ghost").classList.toggle("hidden", !queue[2]);
+  dropPreviews([f, next]);
+  wakePreview();
+  stack.classList.remove("deal");
+  if (deal){ $("ghost").classList.remove("in"); replay(stack, "deal"); } else replay($("ghost"), "in");
 }
 
-async function decide(del){
-  if (busy || idx >= files.length) return;
-  busy = true;
-  const f = files[idx];
-  const card = $("card");
-  card.style.transition = "transform .3s cubic-bezier(.3,.7,.4,1), opacity .3s ease";
-  card.style.transform = "translateX(" + (del?-620:620) + "px) rotate(" + (del?-15:15) + "deg)";
-  card.style.opacity = "0";
-  if (del){
-    const ok = await window.pywebview.api.trash(f.path);
-    if (ok){ freed += f.size; deleted++; toast("deleted " + f.name + " · " + fmtSize(f.size) + " freed"); }
-    else toast("couldn't delete " + f.name);
-    history.push({f, del:true, ok});
-  } else {
-    kept++;
-    const remembered = JSON.parse(localStorage.getItem("s2c-kept") || "[]");
-    if (!remembered.includes(f.path)){ remembered.push(f.path); localStorage.setItem("s2c-kept", JSON.stringify(remembered)); }
-    history.push({f, del:false});
+function renderEmpty(){
+  const e = $("empty");
+  const left = allFiles.filter(f => !decided.has(f.path)).length;
+  const row = (go, text) => "<button class='row' data-go='" + go + "'><span>" + text + "</span>" + ARROW + "</button>";
+  if (!allFiles.length)
+    e.innerHTML = skippedKept ? "<h2>nothing new</h2><p>you already kept everything in this folder.</p>"
+                              : "<h2>empty folder</h2><p>no files in here.</p>";
+  else if (!matching)
+    e.innerHTML = "<h2>no files</h2><p>nothing in this filter.</p>";
+  else if (left)
+    e.innerHTML = "<h2>filter done</h2><p>" + left + " files left in the folder.</p>" +
+      "<div class='rows'>" + row("all", "show the rest") + "</div>";
+  else {
+    const n = marked.size, files = n + (n === 1 ? " file" : " files");
+    e.innerHTML = (n ? "<p class='huge' id='huge'></p><h2>to delete</h2>" : "<h2>all done</h2>") +
+      "<p>" + (n ? "these are still on your pc. check the list, then delete them." : "you kept everything.") + "</p>" +
+      "<div class='rows'>" + (n ? row("review", "check the " + files) : "") + row("pick", "pick another folder") + "</div>";
+    if (n){ shown.huge = 0; countTo("huge", markedSize()); }
   }
-  idx++;
-  setTimeout(()=>{ busy = false; render(true); }, 310);
+}
+$("empty").onclick = e => {
+  const b = e.target.closest("[data-go]"), go = b && b.dataset.go;
+  if (go === "all"){ setFilter("all"); render(true); }
+  if (go === "review") show("bin");
+  if (go === "pick") pick();
+  if (go === "folder") load(b.dataset.path);
+};
+
+function kindHtml(icon,label){
+  return "<div class='kind k-" + icon + "'><svg viewBox='0 0 24 24' fill='none' stroke-width='1.3' " +
+    "stroke-linecap='round' stroke-linejoin='round'>" + ICONS[icon] + "</svg>" + esc(label) + "</div>";
+}
+// preview loads while the card is still behind, then gets moved to the front card
+const previews = new Map();
+function previewOf(f){
+  if (previews.has(f.path)) return previews.get(f.path);
+  const box = document.createElement("div");
+  previews.set(f.path, box);
+  const [icon, label] = kindOf(f.ext);
+  const fallback = () => { box.innerHTML = kindHtml(icon, label); look(f, box); };
+  if (f.cloud){ box.innerHTML = kindHtml(icon, label + ", online only"); return box; }
+  if (icon === "image"){
+    const img = new Image();
+    img.draggable = false;
+    img.onload = () => img.animate([{opacity:0},{opacity:1}], 150);
+    img.onerror = fallback;
+    img.src = fileUrl(f.path);
+    box.append(img);
+  } else if (icon === "video"){
+    const v = document.createElement("video");
+    v.muted = v.loop = true;
+    v.onerror = fallback;
+    v.src = fileUrl(f.path);
+    box.append(v);
+  } else {
+    fallback();
+    if (icon === "audio"){
+      const a = document.createElement("audio");
+      a.preload = "none";
+      a.src = fileUrl(f.path);
+      a.onplay = a.onpause = () => { box.classList.toggle("playing", !a.paused); $("act-play").textContent = a.paused ? "play" : "pause"; };
+      box.append(a);
+    } else if (TEXT.includes(f.ext)){
+      api.read_text(f.path).then(t => {
+        if (t.trim()){ box.innerHTML = "<pre></pre>"; box.firstChild.textContent = t; }
+      }).catch(()=>{});
+    }
+  }
+  return box;
+}
+// use the icon or thumbnail windows has, if there is one
+const APPS = [".exe",".msi",".msix",".lnk",".ico",".scr"];
+async function look(f, box){
+  const app = APPS.includes(f.ext);
+  const r = await api.look(f.path, app).catch(() => null);
+  if (!r || previews.get(f.path) !== box) return;
+  if (r.about){
+    f.about = r.about;
+    if (queue[0] === f) fillInfo($("card"), f);
+    if (queue[1] === f) fillInfo($("under"), f);
+  }
+  const kind = box.querySelector(".kind");
+  if (!r.src || !kind) return;
+  const img = new Image();
+  img.draggable = false;
+  img.src = r.src;
+  await img.decode().catch(()=>{});
+  img.animate([{opacity:0},{opacity:1}], 150);
+  if (app){ img.className = "app"; kind.replaceChildren(img); }
+  else kind.replaceWith(img);
+}
+// playing video/audio locks the file and it can't be deleted, so clear the src
+function dropPreviews(keep){
+  const paths = keep.filter(Boolean).map(f => f.path);
+  for (const [path, box] of previews){
+    if (paths.includes(path)) continue;
+    box.querySelectorAll("video,audio").forEach(m => { m.onerror = null; m.pause(); m.removeAttribute("src"); m.load(); });
+    previews.delete(path);
+  }
+}
+function wakePreview(){
+  const v = document.querySelector("#preview video");
+  if (v) v.play().catch(()=>{});
+  const a = document.querySelector("#preview audio");
+  $("act-play").classList.toggle("hidden", !a);
+  $("act-play").textContent = "play";
+}
+$("act-play").onclick = () => {
+  const a = document.querySelector("#preview audio");
+  if (a) a.paused ? a.play().catch(()=>toast("can't play this file")) : a.pause();
+};
+
+// one past entry per call, so "delete extras" undoes in one go
+function mark(items){
+  const send = {};
+  for (const [f, keeper] of items){
+    marked.set(f.path, {f, keeper}); decided.add(f.path);
+    send[f.path] = keeper ? keeper.path : null;
+  }
+  past.push({type:"del", files:items.map(([f]) => f)});
+  api.mark(send);
+}
+function unmark(files){
+  for (const f of files){ marked.delete(f.path); if (!keptNow.has(f.path)) decided.delete(f.path); }
+  api.unmark(files.map(f => f.path));
+}
+
+const FLY = "transform .26s cubic-bezier(.4,.2,.7,1), opacity .26s ease-in";
+const LAND = "transform .34s var(--spring), opacity .15s";
+const offscreen = side => side < 0 ? "translate(-600px,-130px) rotate(-26deg) scale(.45)" : "translate(620px,-20px) rotate(13deg)";
+function stamps(n){
+  $("stamp-del").style.opacity = Math.min(1, Math.max(0, -n));
+  $("stamp-keep").style.opacity = Math.min(1, Math.max(0, n));
+  $("btn-del").style.setProperty("--s", 1 + Math.min(1, Math.max(0, -n))*.16);
+  $("btn-keep").style.setProperty("--s", 1 + Math.min(1, Math.max(0, n))*.16);
+}
+function hit(id){ $(id).classList.add("hit"); setTimeout(()=>$(id).classList.remove("hit"), 130); }
+function comeBack(from){
+  const card = $("card");
+  $("stack").style.setProperty("--p", 1);
+  card.style.transform = from;
+  card.style.opacity = "0";
+  void card.offsetWidth;
+  $("stack").style.transition = "";
+  $("stack").style.setProperty("--p", 0);
+  card.style.transition = LAND;
+  card.style.transform = "";
+  card.style.opacity = "1";
+}
+async function decide(del){
+  if (busy || !queue.length) return;
+  busy = true;
+  drag = null;
+  const f = queue[0], card = $("card"), side = del ? -1 : 1;
+  const stamp = $(del ? "stamp-del" : "stamp-keep");
+  if (stamp.style.opacity < .5) replay(stamp, "slam");
+  hit(del ? "btn-del" : "btn-keep");
+  $("stack").classList.remove("deal");
+  $("stack").style.transition = "";
+  $("stack").style.setProperty("--p", 1);
+  void card.offsetWidth;
+  card.style.transition = FLY;
+  card.style.transform = offscreen(side);
+  card.style.opacity = "0";
+  stamps(side);
+  if (del){
+    mark([[f, null]]);
+    setTimeout(() => {
+      const tab = document.querySelector("[data-view=bin]");
+      tab.classList.add("catch");
+      setTimeout(() => tab.classList.remove("catch"), 260);
+    }, 90);
+    if (!told){ told = true; toast("added to the delete list"); }
+  } else {
+    api.keep(f.path);
+    decided.add(f.path); keptNow.add(f.path); kept++;
+    past.push({files:[f], type:"keep"});
+  }
+  renderStats();
+  await wait(250);
+  queue.shift();
+  busy = false;
+  render();
 }
 function undo(){
-  const last = history.pop();
-  if (!last || idx === 0 || busy) return;
-  idx--;
-  if (last.del && last.ok){ freed -= last.f.size; deleted--; }
-  if (!last.del) kept--;
-  render(true);
-  if (last.del) toast("card back — the file is still in the recycle bin");
+  if (busy || running) return;
+  const last = past.pop();
+  drag = null;
+  if (!last){ toast("nothing to undo"); return; }
+  hit("btn-undo");
+  const f = last.files[0];
+  if (last.type === "del") unmark(last.files);
+  if (last.type === "keep"){ api.unkeep(f.path); kept--; keptNow.delete(f.path); if (!marked.has(f.path)) decided.delete(f.path); }
+  // duplicates has its own file objects so compare paths
+  const file = allFiles.find(x => x.path === f.path);
+  rebuildAround(file);
+  renderDupes(); renderBin(); render();
+  if (file && queue[0] === file) comeBack(last.type === "skip" ? "translateY(90px) rotate(3deg)" : offscreen(last.type === "del" ? -1 : 1));
+}
+// rebuild the queue but keep the current order, file goes first
+function rebuildAround(file){
+  const order = new Map(queue.map((f,i) => [f.path, i]));
+  rebuild();
+  queue.sort((a,b) => (order.get(a.path) ?? -1) - (order.get(b.path) ?? -1));
+  if (file && queue.includes(file)) queue = [file, ...queue.filter(x => x !== file)];
+}
+async function skip(){
+  if (busy || !queue.length) return;
+  if (queue.length === 1){ toast("last file, can't skip"); return; }
+  busy = true;
+  drag = null;
+  hit("btn-skip");
+  const card = $("card"), stack = $("stack");
+  stack.classList.remove("deal");
+  stack.style.transition = "";
+  stack.style.setProperty("--p", 1);
+  void card.offsetWidth;
+  card.style.transition = FLY;
+  card.style.transform = "translateY(130px) rotate(3deg)";
+  card.style.opacity = "0";
+  await wait(250);
+  const f = queue.shift();
+  queue.push(f);
+  past.push({files:[f], type:"skip"});
+  busy = false;
+  toast("skipped, moved to the end");
+  render();
 }
 $("btn-del").onclick = () => decide(true);
 $("btn-keep").onclick = () => decide(false);
 $("btn-undo").onclick = undo;
-function skip(){
-  if (busy || idx >= files.length) return;
-  const f = files.splice(idx,1)[0];
-  files.push(f);
-  toast("skipped — it'll come back at the end");
-  render(true);
-}
 $("btn-skip").onclick = skip;
-$("act-open").onclick = () => window.pywebview.api.open_file(files[idx].path);
-$("act-reveal").onclick = () => window.pywebview.api.reveal(files[idx].path);
+$("act-open").onclick = async () => { if (!await api.open_file(queue[0].path)) toast("no app to open this file"); };
+$("act-reveal").onclick = () => api.reveal(queue[0].path);
 document.addEventListener("keydown", e => {
-  if (!$("view-clean").classList.contains("hidden")){
-    if (e.key === "ArrowLeft") decide(true);
-    if (e.key === "ArrowRight") decide(false);
-    if (e.key === "ArrowDown"){ e.preventDefault(); skip(); }
-    if (e.key.toLowerCase() === "z") undo();
-  }
+  // ignore held keys or it swipes through everything
+  if (e.repeat || e.ctrlKey && e.key !== "z" || e.altKey || e.metaKey || e.target.tagName === "SELECT") return;
+  if (e.key.toLowerCase() === "z"){ undo(); return; }
+  if (busy) return;
+  if ($("view-clean").classList.contains("hidden")) return;
+  if (e.key === "ArrowLeft") decide(true);
+  if (e.key === "ArrowRight") decide(false);
+  if (e.key === "ArrowDown"){ e.preventDefault(); skip(); }
 });
 
-// drag
-let dragX = null;
+// drag. tilts the other way if you grab the bottom
+let drag = null;
 const card = $("card");
 card.addEventListener("pointerdown", e => {
-  if (e.target.closest("button")) return;
-  dragX = e.clientX; card.setPointerCapture(e.pointerId);
+  if (busy || e.button || e.target.closest("button")) return;
+  const box = card.getBoundingClientRect();
+  drag = {x:e.clientX, y:e.clientY, lastX:e.clientX, lastT:e.timeStamp, v:0, tilt:e.clientY > box.top + box.height*.6 ? -1 : 1};
+  card.setPointerCapture(e.pointerId);
+  $("stack").classList.remove("deal");
+  $("stack").style.transition = "none";
 });
 card.addEventListener("pointermove", e => {
-  if (dragX === null) return;
-  const dx = e.clientX - dragX;
+  if (!drag) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y, dt = e.timeStamp - drag.lastT;
+  if (dt > 0){ drag.v = drag.v*.6 + (e.clientX - drag.lastX)/dt*.4; drag.lastX = e.clientX; drag.lastT = e.timeStamp; }
   card.style.transition = "none";
-  card.style.transform = "translateX(" + dx + "px) rotate(" + dx/16 + "deg)";
-  $("stamp-del").style.opacity = Math.min(1, Math.max(0, -dx/105));
-  $("stamp-keep").style.opacity = Math.min(1, Math.max(0, dx/105));
+  card.style.transform = "translate(" + dx + "px," + dy*.35 + "px) rotate(" + (dx/18*drag.tilt - .4) + "deg)";
+  $("stack").style.setProperty("--p", Math.min(1, Math.abs(dx)/220));
+  stamps(dx/105);
 });
+function snapBack(){
+  drag = null;
+  card.style.transition = LAND;
+  card.style.transform = "";
+  $("stack").style.transition = "";
+  $("stack").style.setProperty("--p", 0);
+  stamps(0);
+}
 card.addEventListener("pointerup", e => {
-  if (dragX === null) return;
-  const dx = e.clientX - dragX; dragX = null;
-  if (dx < -105) decide(true);
-  else if (dx > 105) decide(false);
-  else { card.style.transition = "transform .25s cubic-bezier(.2,.9,.3,1.2)"; render(); }
+  if (!drag) return;
+  const dx = e.clientX - drag.x, v = e.timeStamp - drag.lastT < 80 ? drag.v : 0;
+  // far enough or a fast flick. moving back cancels it
+  const far = Math.abs(dx) > 105 && v*dx > -20, flick = Math.abs(dx) > 40 && Math.abs(v) > .7 && v*dx > 0;
+  if (far || flick){ drag = null; decide(dx < 0); }
+  else snapBack();
 });
+card.addEventListener("pointercancel", () => { if (drag) snapBack(); });
 
-$("pick").onclick = async () => {
-  const picked = await window.pywebview.api.pick_folder();
-  if (!picked) return;
-  folder = picked;
+async function load(path, includeKept){
+  if (busy || running) return;
+  busy = true;
+  let bad = false;
+  folder = path;
   $("folder").textContent = folder;
-  $("empty").innerHTML = "<h2>scanning…</h2><p>listing every file in there.</p>";
-  allFiles = await window.pywebview.api.scan(folder);
-  const remembered = JSON.parse(localStorage.getItem("s2c-kept") || "[]");
-  const before = allFiles.length;
-  allFiles = allFiles.filter(f => !remembered.includes(f.path));
-  if (before - allFiles.length) toast((before - allFiles.length) + " files you kept last time, skipped");
-  activeFilter = "all";
-  document.querySelectorAll(".filter").forEach(x => x.classList.toggle("on", x.dataset.f === "all"));
-  applyFilter();
-  idx = 0; freed = 0; kept = 0; deleted = 0; history = [];
-  if (!allFiles.length) $("empty").innerHTML = "<h2>nothing in there</h2><p>that folder has no files.</p>";
-  else toast(allFiles.length + " files, " + fmtSize(allFiles.reduce((s,f)=>s+f.size,0)) + " total");
-  render(true);
-};
-
-document.querySelectorAll(".nav").forEach(t => t.onclick = () => {
-  document.querySelectorAll(".nav").forEach(x => x.classList.toggle("on", x === t));
-  $("view-clean").classList.toggle("hidden", t.dataset.view !== "clean");
-  $("view-dupes").classList.toggle("hidden", t.dataset.view !== "dupes");
-});
-
-let dupeGroups = [], dupeDeleted = new Set(), dupePoll = null;
-
-function renderDupes(running, done, total){
-  const wasted = dupeGroups.reduce((s,g)=>s + g[0].size*(g.length-1), 0);
-  if (running){
-    $("dupes-empty").innerHTML = "<p>scanning… hashed " + done + " of " + total +
-      " possible copies" + (dupeGroups.length
-        ? " · <b style='color:var(--del)'>" + fmtSize(wasted) + " wasted so far</b>" : "") + "</p>" +
-      "<div class='bar' style='margin-top:12px'><i style='width:" +
-      (total ? done/total*100 : 0) + "%'></i></div>";
-  } else if (!dupeGroups.length){
-    $("dupes-empty").innerHTML = "<p>no exact duplicates. every file in there is unique.</p>";
-  } else {
-    $("dupes-empty").innerHTML = "<p>" + dupeGroups.length + " duplicate " +
-      (dupeGroups.length===1?"set":"sets") + " · <b style='color:var(--del)'>" +
-      fmtSize(wasted) + " wasted</b></p>";
-  }
-  $("dupes-list").innerHTML = dupeGroups.map((g,gi) =>
-    "<div class='group'><div class='ghead'><b>" + g.length + " copies</b>" +
-    "<span style='color:var(--muted)'>" + fmtSize(g[0].size) + " each</span>" +
-    "<span class='waste'>" + fmtSize(g[0].size*(g.length-1)) + " wasted</span>" +
-    "<button data-clean='" + gi + "'>delete extras, keep first</button></div>" +
-    g.map((f,fi) => {
-      const gone = dupeDeleted.has(f.path);
-      return "<div class='copy" + (gone?" gone":"") + "'><span class='p'>" + esc(f.path) + "</span>" +
-        (fi===0 ? "<span class='keep-tag'>keeping</span>"
-                : gone ? "" : "<button data-del='" + gi + ":" + fi + "'>delete</button>") +
-        "</div>";
-    }).join("") + "</div>"
-  ).join("");
-  document.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => {
-    const [gi,fi] = b.dataset.del.split(":").map(Number);
-    const f = dupeGroups[gi][fi];
-    if (await window.pywebview.api.trash(f.path)){
-      dupeDeleted.add(f.path); freed += f.size; deleted++;
-      render(); renderDupes(false, 0, 0);
-      toast("deleted copy · " + fmtSize(f.size) + " freed");
-    } else toast("couldn't delete that copy");
-  });
-  document.querySelectorAll("[data-clean]").forEach(b => b.onclick = async () => {
-    const gi = Number(b.dataset.clean);
-    for (let fi = 1; fi < dupeGroups[gi].length; fi++){
-      const f = dupeGroups[gi][fi];
-      if (dupeDeleted.has(f.path)) continue;
-      if (await window.pywebview.api.trash(f.path)){
-        dupeDeleted.add(f.path); freed += f.size; deleted++;
-      }
+  allFiles = []; queue = []; matching = 0; skippedKept = 0;
+  decided = new Set(); gone = new Set(); past = []; marked = new Map(); lastRun = []; purged = null;
+  kept = 0; keptNow = new Set();
+  resetDupes();
+  render();
+  $("empty").innerHTML = "<h2>scanning...</h2>";
+  try {
+    const r = await api.scan(folder, !!includeKept);
+    allFiles = r.files; skippedKept = r.skipped;
+    // restore the saved delete list
+    for (const f of allFiles) if (f.path in r.marked){
+      const k = r.marked[f.path];
+      marked.set(f.path, {f, keeper: k ? {path:k} : null}); decided.add(f.path);
     }
-    render(); renderDupes(false, 0, 0);
-    toast("extras deleted, first copy kept");
+  } catch { bad = true; }
+  busy = false;
+  countFilters();
+  render();
+  setFilter("all");
+  if (allFiles.length) toast(allFiles.length + " files, " + fmtSize(allFiles.reduce((s,f)=>s+f.size,0)) + " total" + (marked.size ? ", " + marked.size + " already on the list" : ""));
+  render(true); renderBin();
+  if (bad) $("empty").innerHTML = "<h2>can't open this folder</h2><p>windows blocked access to it.</p>";
+}
+async function pick(){
+  if (busy || running) return;
+  const picked = await api.pick_folder();
+  if (picked) load(picked);
+}
+$("site").onclick = () => api.open_site();
+$("pick").onclick = pick;
+$("rekeep").onclick = () => load(folder, true);
+
+function show(view){
+  document.querySelectorAll(".nav").forEach(x => {
+    x.classList.toggle("on", x.dataset.view === view);
+    if (x.dataset.view === view) $("pill").style.transform = "translateY(" + x.offsetTop + "px)";
   });
+  for (const v of ["clean","dupes","bin"]) $("view-" + v).classList.toggle("hidden", v !== view);
+  document.querySelectorAll("#preview video, #preview audio").forEach(m => m.pause());
+  if (view === "clean" && folder && !busy){ rebuildAround(queue[0]); render(); renderFilters(); }
+  if (view === "dupes") renderDupes();
+  if (view === "bin"){ renderBin(); loadOld(); }
+}
+document.querySelectorAll(".nav").forEach(t => t.onclick = () => show(t.dataset.view));
+
+// to delete tab
+let binLimit = 150;
+const plural = n => n + (n === 1 ? " file" : " files");
+function renderBin(){
+  if (running) return;
+  const list = [...marked.values()].sort((a,b) => b.f.size - a.f.size);
+  // duplicates where no copy would be left
+  const lost = new Set((dupes ? dupes.groups : []).filter(g => !liveOf(g).length).flat().map(f => f.path));
+  const isLast = ({f, keeper}) => lost.has(f.path) || !!keeper && marked.has(keeper.path);
+  const risky = list.filter(isLast).length;
+  $("bin-bar").classList.add("hidden");
+  $("run").classList.toggle("hidden", !list.length);
+  $("bin-title").textContent = list.length ? "delete list" : lastRun.length ? "done" : purged ? "deleted" : "nothing to delete";
+  $("bin-info").textContent = list.length ? "not deleted yet. put back anything you want to keep."
+    : lastRun.length ? plural(lastRun.length) + " moved to the recycle bin. they still take up space until you delete them permanently."
+    : purged ? plural(purged.n) + " deleted, " + fmtSize(purged.size) + " freed."
+    : "files you swipe left on show up here.";
+  $("run-text").textContent = fmtSize(markedSize()) + (risky ? ", " + risky + " with no other copy" : ", moves to the recycle bin");
+  $("run-go").textContent = "delete " + plural(list.length);
+  $("bin-list").innerHTML = list.slice(0, binLimit).map(x => {
+    const {f, keeper} = x;
+    const where = f.path.slice(folder.length, -f.name.length).replace(/^\\|\\$/g, "");
+    const note = isLast(x) ? "<p class='warn'>no other copy will be left</p>" : keeper ? ("<p>duplicate of " + esc(keeper.path.slice(folder.length).replace(/^\\/, "")) + "</p>")
+      : "<p>" + esc(ageOf(f.mtime) + (where ? ", in " + where : "")) + "</p>";
+    return "<div class='item' data-path=\"" + esc(f.path) + "\"><div class='t'><p title=\"" + esc(f.path) + "\">" + esc(f.name) + "</p>" + note + "</div>" +
+      "<em>" + fmtSize(f.size) + "</em><div class='acts'>" +
+      "<button data-act='open' title='open' aria-label='open'><svg viewBox='0 0 24 24'><path d='M9 5H5v14h14v-4M13 5h6v6M19 5l-9 9'/></svg></button>" +
+      "<button data-act='back' title='put back' aria-label='put back'><svg viewBox='0 0 24 24'><path d='M9 14 4 9l5-5'/><path d='M4 9h10a6 6 0 0 1 0 12h-3'/></svg></button></div></div>";
+  }).join("") + (list.length > binLimit ? "<button class='link' data-act='more'>show more</button>" : "") +
+    (!list.length && lastRun.length ? "<div class='rows'><button class='row' data-act='bin'><span>open recycle bin</span>" + ARROW +
+      "</button><button class='row' data-act='restore'><span>undo</span>" + ARROW +
+      "</button><button class='row bad' data-act='purge'><span>delete permanently</span>" + ARROW + "</button></div>" : "");
+}
+// recently deleted, saved in state.json
+let old = [], oldLimit = 100;
+async function loadOld(){
+  old = await api.binned().catch(() => []);
+  renderOld();
+}
+function renderOld(){
+  $("old").classList.toggle("hidden", !old.length || !!running);
+  $("old-info").textContent = plural(old.length) + ", " + sizeOf(old) + " in the recycle bin";
+  $("old-list").innerHTML = old.slice(0, oldLimit).map(f =>
+    "<div class='item' data-path=\"" + esc(f.path) + "\"><div class='t'><p title=\"" + esc(f.path) + "\">" + esc(f.name) + "</p><p>" +
+    esc("deleted " + fmtDate(f.when) + ", from " + f.path.slice(0, -f.name.length-1)) + "</p></div><em>" + fmtSize(f.size) + "</em>" +
+    "<div class='acts'><button data-act='back' title='put back' aria-label='put back'><svg viewBox='0 0 24 24'><path d='M9 14 4 9l5-5'/><path d='M4 9h10a6 6 0 0 1 0 12h-3'/></svg></button></div></div>"
+  ).join("") + (old.length > oldLimit ? "<button class='link' data-act='more'>show more</button>" : "");
+}
+$("old-list").onclick = e => {
+  const b = e.target.closest("[data-act]");
+  if (!b) return;
+  if (b.dataset.act === "more"){ oldLimit += 100; renderOld(); return; }
+  const item = b.closest(".item");
+  recover(old.filter(f => f.path === item.dataset.path), item);
+};
+$("old-all").onclick = () => recover(old);
+async function recover(files, item){
+  if (running || busy || !files.length) return;
+  busy = true;
+  const r = await api.restore(files.map(f => f.path)).catch(() => null);
+  busy = false;
+  if (!r){ toast("couldn't put them back, they're still in the recycle bin"); return; }
+  total = r.total;
+  const back = files.filter(f => !r.result[f.path]), lost = files.filter(f => r.result[f.path]);
+  for (const f of back){ gone.delete(f.path); if (!keptNow.has(f.path)) decided.delete(f.path); }
+  lastRun = lastRun.filter(f => gone.has(f.path));
+  if (item && back.length){ item.classList.add("back"); await wait(300); }
+  toast(lost.length ? "couldn't put back " + plural(lost.length) + ", " + r.result[lost[0].path]
+    : back.length === 1 ? "put " + back[0].name + " back" : "put " + plural(back.length) + " back");
+  renderStats(); renderBin(); renderDupes(); loadOld();
+}
+const sizeOf = files => fmtSize(files.reduce((s,f) => s+f.size, 0));
+// 500ms delay so a double click doesn't confirm it
+let askedAt = 0;
+function askPurge(row){
+  askedAt = performance.now();
+  const ask = document.createElement("div");
+  ask.className = "row ask";
+  ask.innerHTML = "<span>delete " + plural(lastRun.length) + " permanently? you can't undo this</span>" +
+    "<button class='link soft' data-act='purge-no'>cancel</button><button class='go' data-act='purge-yes'>delete " + sizeOf(lastRun) + "</button>";
+  row.replaceWith(ask);
+  ask.querySelector("button").focus({preventScroll:true});
+}
+async function purgeRun(){
+  if (running || busy || !lastRun.length || performance.now() - askedAt < 500) return;
+  busy = true;
+  $("toast").classList.remove("show");
+  const r = await api.purge(lastRun.map(f => f.path)).catch(() => null);
+  busy = false;
+  if (!r){ toast("something went wrong, try from the recycle bin"); return; }
+  const did = lastRun.filter(f => !r.result[f.path]), left = lastRun.filter(f => r.result[f.path]);
+  purged = did.length ? {n:did.length, size:did.reduce((s,f) => s+f.size, 0)} : null;
+  lastRun = left;
+  renderBin(); loadOld();
+  if (left.length) toast("couldn't delete " + plural(left.length) + ", " + r.result[left[0].path]);
+}
+// remove from undo history
+function forget(paths){
+  past = past.map(p => p.type === "del" ? {...p, files:p.files.filter(f => !paths.has(f.path))} : p).filter(p => p.files.length);
+}
+$("bin-list").onclick = async e => {
+  const b = e.target.closest("[data-act]");
+  if (!b || running) return;
+  const act = b.dataset.act;
+  if (act === "more"){ binLimit += 150; renderBin(); return; }
+  if (act === "bin"){ api.open_bin(); return; }
+  if (act === "restore"){ restoreRun(); return; }
+  if (act === "purge"){ askPurge(b); return; }
+  if (act === "purge-no"){ renderBin(); return; }
+  if (act === "purge-yes"){ purgeRun(); return; }
+  const item = b.closest(".item"), entry = marked.get(item.dataset.path);
+  if (!entry) return;
+  if (act === "open"){ if (!await api.open_file(entry.f.path)) toast("no app to open this file"); return; }
+  unmark([entry.f]); forget(new Set([entry.f.path]));
+  const at = [...$("bin-list").children].indexOf(item);
+  item.classList.add("back");
+  renderStats();
+  await wait(300);
+  renderBin();
+  const rows = $("bin-list").querySelectorAll("[data-act=back]");
+  if (rows.length) rows[Math.min(at, rows.length-1)].focus({preventScroll:true});
+};
+$("run-clear").onclick = () => {
+  if (running) return;
+  const files = [...marked.values()].map(x => x.f);
+  unmark(files); forget(new Set(files.map(f => f.path)));
+  renderStats(); renderBin();
+  toast("delete list cleared");
+};
+$("run-go").onclick = async () => {
+  if (running){ running = "stop"; return; }
+  if (busy || !marked.size) return;
+  running = true;
+  $("old").classList.add("hidden");
+  dropPreviews([]);
+  // duplicates first, trash() checks the original still exists
+  const list = [...marked.values()].sort((a,b) => !!b.keeper - !!a.keeper || b.f.size - a.f.size);
+  const step = Math.max(1, Math.min(25, Math.ceil(list.length/40)));
+  const did = [], failed = [];
+  let forever = 0;
+  $("bin-title").textContent = "deleting...";
+  $("run-go").textContent = "stop";
+  $("run-clear").classList.add("hidden");
+  $("bin-fill").style.width = "0";
+  $("bin-bar").classList.remove("hidden");
+  for (let i = 0; i < list.length && running !== "stop"; i += step){
+    const batch = list.slice(i, i+step), send = {};
+    for (const {f, keeper} of batch) send[f.path] = keeper ? keeper.path : null;
+    let r;
+    try { r = await api.trash(send); } catch { failed.push("something went wrong"); break; }
+    total = r.total;
+    for (const {f} of batch){
+      if (r.result[f.path]){ failed.push(r.result[f.path]); continue; }
+      if (r.forever.includes(f.path)) forever++; else did.push(f);
+      marked.delete(f.path); gone.add(f.path);
+      const el = document.querySelector("#bin-list [data-path=\"" + CSS.escape(f.path) + "\"]");
+      if (el) el.classList.add("toss");
+    }
+    $("bin-info").textContent = did.length + forever + " of " + list.length + " deleted";
+    $("bin-fill").style.width = (i+batch.length)/list.length*100 + "%";
+    renderStats();
+    if (step === 1) await wait(60);
+  }
+  await wait(320);
+  if (did.length){ lastRun = did; purged = null; }
+  forget(gone);
+  running = false;
+  $("run-clear").classList.remove("hidden");
+  renderStats(); renderBin(); renderDupes(); loadOld();
+  const size = fmtSize(did.reduce((s,f) => s+f.size, 0));
+  if (forever) toast(plural(forever) + " were deleted permanently, windows skipped the recycle bin");
+  else if (failed.length) toast("couldn't delete " + plural(failed.length) + ", " + failed[0], did.length ? restoreRun : null);
+  else toast(size + " in the recycle bin", did.length ? restoreRun : null);
+};
+async function restoreRun(){
+  await recover(lastRun);
+  if (!$("view-clean").classList.contains("hidden")){ rebuildAround(queue[0]); render(); }
 }
 
+// duplicates
+let struck = new Set(), dupes = null, dupePoll = null, chosen = new Set(), seen = new Set(), dupeLimit = 60, drawn = "";
+function resetDupes(){
+  clearInterval(dupePoll);
+  dupes = null; struck = new Set(); chosen = new Set(); seen = new Set(); dupeLimit = 60; drawn = "";
+  $("scan-dupes").disabled = false;
+  $("scan-dupes").textContent = "scan folder";
+  $("dupes-list").innerHTML = "";
+  $("dupes-bar").classList.add("hidden");
+  $("dupes-info").innerHTML = "<p>finds files with the exact same contents.<br>" +
+    (folder ? "scan to check this folder." : "pick a folder first.") + "</p>";
+}
+// which copy to keep
+const liveOf = g => g.filter(f => !gone.has(f.path) && !marked.has(f.path));
+const keeperOf = g => { const live = liveOf(g); return live.find(f => chosen.has(f.path)) || live.find(f => keptNow.has(f.path)) || live[0]; };
+function renderDupes(){
+  if (!dupes) return;
+  const {groups, running, done} = dupes;
+  const wasted = groups.reduce((s,g) => s + g[0].size*Math.max(0, liveOf(g).length-1), 0);
+  const waste = "<b class='waste'>" + fmtSize(wasted) + " wasted</b>";
+  $("dupes-info").innerHTML = running
+    ? "<p>scanning, " + done + " of " + dupes.total + " files checked" + (groups.length ? ", " + waste : "") + "</p>"
+    : !groups.length ? "<p>no duplicates found.</p>"
+    : "<p>" + groups.length + " duplicate " + (groups.length===1?"set":"sets") + ", " +
+      (wasted ? waste : "all done") + "</p>";
+  $("dupes-bar").classList.toggle("hidden", !running);
+  $("dupes-fill").style.width = dupes.total ? done/dupes.total*100 + "%" : "0";
+  // skip if nothing changed, it flickers otherwise
+  const now = [groups.length, dupeLimit, gone.size, [...marked.keys()].join("|"), [...chosen].join("|")].join();
+  if (now === drawn) return;
+  drawn = now;
+  $("dupes-list").innerHTML = groups.slice(0, dupeLimit).map((g,gi) => {
+    const live = liveOf(g), keeper = keeperOf(g), fresh = !seen.has(g[0].path);
+    seen.add(g[0].path);
+    const [icon] = kindOf(g[0].ext);
+    const pic = icon === "image" ? "<img loading='lazy' src=\"" + esc(fileUrl(keeper ? keeper.path : g[0].path)) + "\">"
+      : "<svg viewBox='0 0 24 24'>" + ICONS[icon] + "</svg>";
+    return "<div class='group" + (fresh?" fresh":"") + "'><div class='ghead'><div class='pic k-" + icon + "'>" + pic + "</div>" +
+      "<div class='t'><b>" + esc(g[0].name) + "</b><span>" + g.length + " copies, " + fmtSize(g[0].size) + " each</span></div>" +
+      (live.length > 1 ? "<button class='link' data-clean='" + gi + "'>delete extras</button>" : "<span class='end'>done</span>") + "</div>" +
+      g.map((f,fi) => {
+        const dead = gone.has(f.path) || marked.has(f.path), just = dead && !struck.has(f.path);
+        dead ? struck.add(f.path) : struck.delete(f.path);
+        return "<div class='copy" + (dead?" gone":"") + (just?" just":"") + "'><p class='p' title=\"" + esc(f.path) + "\"><span>" +
+          esc(f.path.slice(folder.length).replace(/^\\/, "")) + "</span></p>" +
+          (gone.has(f.path) ? "<span>deleted</span>" : dead ? "<button class='link soft' data-back='" + gi + ":" + fi + "'>put back</button>" : f === keeper ? "<span class='keep-tag'>keeping</span>"
+            : "<button class='link soft' data-choose='" + gi + ":" + fi + "'>keep this one</button>" +
+              "<button class='link soft x' data-del='" + gi + ":" + fi + "'>delete</button>") + "</div>";
+      }).join("") + "</div>";
+  }).join("") + (groups.length > dupeLimit ? "<button class='link' data-more='1'>show more</button>" : "");
+}
+$("dupes-list").onclick = async e => {
+  const d = e.target.dataset;
+  if (d.more){ dupeLimit += 60; renderDupes(); return; }
+  if (busy || running || !(d.choose || d.del || d.clean || d.back)) return;
+  const [gi, fi] = (d.choose || d.del || d.clean || d.back).split(":").map(Number);
+  const g = dupes.groups[gi], keeper = keeperOf(g);
+  if (d.choose){ g.forEach(f => chosen.delete(f.path)); chosen.add(g[fi].path); renderDupes(); return; }
+  if (d.back){ unmark([g[fi]]); forget(new Set([g[fi].path])); renderStats(); renderDupes(); return; }
+  const extras = d.del ? [g[fi]] : liveOf(g).filter(f => f !== keeper && !keptNow.has(f.path));
+  if (!extras.length){ toast("you kept those, delete them one by one"); return; }
+  mark(extras.map(f => [f, keeper]));
+  renderStats(); renderDupes();
+  toast(extras.length + (extras.length===1?" copy":" copies") + " added to the delete list, " + fmtSize(extras.length*g[0].size), undo);
+};
 $("scan-dupes").onclick = async () => {
   if (!folder){ toast("pick a folder first"); return; }
-  dupeGroups = []; dupeDeleted = new Set();
+  if (busy) return;
+  resetDupes();
+  dupes = {groups:[], running:true, done:0, total:0};
+  renderDupes();
   $("scan-dupes").disabled = true;
-  $("scan-dupes").textContent = "scanning…";
-  await window.pywebview.api.duplicates(folder);
-  clearInterval(dupePoll);
-  dupePoll = setInterval(async () => {
-    const s = await window.pywebview.api.duplicates_status();
-    dupeGroups = s.groups;
-    renderDupes(s.running, s.done, s.total);
+  $("scan-dupes").textContent = "scanning...";
+  await api.duplicates(folder);
+  const poll = dupePoll = setInterval(async () => {
+    const s = await api.duplicates_status();
+    if (poll !== dupePoll || !dupes) return;
+    // only add new groups, the buttons use the index
+    dupes = {...s, groups: dupes.groups.concat(s.groups.slice(dupes.groups.length))};
+    renderDupes();
     if (!s.running){
-      clearInterval(dupePoll);
+      clearInterval(poll);
       $("scan-dupes").disabled = false;
-      $("scan-dupes").textContent = "scan folder";
+      $("scan-dupes").textContent = "scan again";
     }
   }, 350);
 };
 
+window.addEventListener("pywebviewready", async () => {
+  const s = await api.start_info();
+  total = s.freed; renderStats();
+  if (folder) return;
+  const row = (path, text) => "<button class='row' data-go='" + (path ? "folder' data-path=\"" + esc(path) + "\"" : "pick'") + "><span>" + esc(text) + "</span>" + ARROW + "</button>";
+  $("start-rows").innerHTML =
+    (s.last && s.last !== s.downloads ? row(s.last, "back to " + s.last.split("\\").filter(Boolean).pop()) : "") +
+    (s.downloads ? row(s.downloads, "downloads") : "") + row("", "pick a folder");
+});
+resetDupes();
 render();
 </script>
 </body>

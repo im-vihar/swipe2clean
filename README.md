@@ -1,23 +1,36 @@
-# swipe2clean
+<p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="assets/wordmark-light.png"><img src="assets/wordmark.png" width="420" alt="swipe2clean"></picture></p>
 
-tinder for files. pick a folder, swipe through everything in it one card at a time, delete what you don't need.
+<p align="center"><img src="assets/screenshot.png" alt="swipe2clean"></p>
 
-left = delete (recycle bin, not gone forever), right = keep. drag the card, use the buttons, or arrow keys. z undoes.
+<p align="center">tinder for files. pick a folder, swipe left to delete, right to keep.</p>
 
 ## features
 
-- card per file with preview, size, date and age, biggest first (or oldest / newest / name)
-- image previews, file-type icons for everything else
-- open the file or show it in explorer without leaving the card
-- running total of space freed
-- duplicates tab: finds exact copies by hash, delete extras and keep the first
-- nothing is hard-deleted, everything goes to the recycle bin
+- swipe with the mouse, buttons or arrow keys, z to undo
+- deletes go on a list first, check it then delete everything at once
+- goes to the recycle bin, can restore files or delete permanently
+- previews for images, videos, audio, text and code, shows exe icons
+- duplicate finder (by hash)
+- sort by size, date or name, filters for installers, images, videos, archives, old files
+- remembers kept files and the delete list if you close it
+- skips windows, program files, appdata and node_modules
+- saves to `%APPDATA%\swipe2clean\state.json`
+- animations everywhere
 
-## run it
+## run
 
 ```
-pip install pywebview
+pip install -r requirements.txt
 python main.py
 ```
 
-windows, python 3.10+. by [vihar modugula](https://vihar.cc)
+windows only. python 3.13.
+
+build the exe:
+
+```
+pip install pyinstaller
+python -m PyInstaller --noconfirm --onefile --windowed --name swipe2clean --icon assets/icon.ico --add-data "index.html;." --add-data "fonts;fonts" main.py
+```
+
+made by [vihar modugula](https://vihar.cc)
